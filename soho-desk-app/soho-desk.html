@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOHO 外贸工作台</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#f4f6f8;--card:#fff;--bd:#e4e8ee;--bd2:#eef1f5;
+  --ink:#14202c;--mut:#6b7684;--pri:#15324e;--acc:#0d8f8f;
+  --warn:#b06a05;--dan:#c03227;--ok:#12733c;
+  --amber-bg:#fdf3e3;--blue-bg:#e9f1fb;--green-bg:#e8f5ec;--gray-bg:#eef0f3;--red-bg:#fbeae8;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.05);
+  --shadow-lg:0 12px 32px rgba(16,24,40,.14);
+}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font:400 14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font-family:inherit;font-size:13px;color:inherit}
+h1,h2,h3,h4{margin:0;font-weight:600}
+.app{display:flex;min-height:100vh}
+.side{width:212px;flex:0 0 212px;background:var(--card);border-right:1px solid var(--bd);padding:18px 12px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:9px;padding:2px 8px 16px}
+.brand .mk{width:26px;height:26px;border-radius:7px;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:600;letter-spacing:.5px}
+.brand .nm{font-size:14px;font-weight:600;letter-spacing:.2px}
+.brand .sb{font-size:11px;color:var(--mut);margin-top:-1px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-item{border:0;background:none;text-align:left;padding:9px 12px;border-radius:8px;font-size:13.5px;color:#3d4a58;cursor:pointer;display:flex;align-items:center;gap:9px}
+.nav-item:hover{background:#f5f7fa}
+.nav-item.active{background:#eef2f7;color:var(--pri);font-weight:600}
+.nav-item .ic{width:16px;text-align:center;font-size:13px;opacity:.75}
+.side .foot{margin-top:auto;padding:10px 8px 0;border-top:1px solid var(--bd2);font-size:11.5px;color:var(--mut);line-height:1.6}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 28px;border-bottom:1px solid var(--bd);background:rgba(255,255,255,.86);backdrop-filter:blur(8px);position:sticky;top:0;z-index:20}
+.topbar h1{font-size:16px;letter-spacing:.2px}
+.topbar .sub{font-size:12px;color:var(--mut);margin-top:2px}
+.who{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut);white-space:nowrap}
+.who b{color:var(--ink);font-weight:600}
+.who select{border:1px solid var(--bd);border-radius:8px;padding:5px 8px;background:var(--card);width:auto;min-width:104px}
+.wrap{padding:20px 28px 40px;max-width:1280px;width:100%}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g2{grid-template-columns:1.35fr 1fr}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--shadow)}
+.card .hd{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--bd2)}
+.card .hd h3{font-size:13.5px}
+.card .hd .hint{font-size:11.5px;color:var(--mut)}
+.card .bd{padding:14px 16px}
+.card .bd.tight{padding:6px 8px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tw table{min-width:700px}
+.kpi{padding:14px 16px}
+.kpi .lb{font-size:11.5px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.kpi .vl{font-size:23px;font-weight:600;letter-spacing:-.4px;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .vl small{font-size:12px;font-weight:500;color:var(--mut);margin-left:3px}
+.kpi .ft{font-size:11.5px;color:var(--mut);margin-top:5px}
+.kpi .ft b{font-weight:600;color:var(--ink)}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.d-amber{background:#d99a2b}.d-blue{background:#2f6db5}.d-green{background:#1f8a4c}.d-red{background:#c03227}.d-gray{background:#9aa4b1}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.toolbar .sp{flex:1}
+input[type=text],input[type=date],input[type=number],input[type=email],select,textarea{
+  border:1px solid var(--bd);border-radius:8px;padding:7px 10px;background:var(--card);outline:none;width:100%
+}
+input:focus,select:focus,textarea:focus{border-color:#9cb4cc;box-shadow:0 0 0 3px rgba(47,109,181,.1)}
+.btn{border:1px solid var(--bd);background:var(--card);border-radius:8px;padding:7px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px}
+.btn:hover{background:#f6f8fa}
+.btn.primary{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.primary:hover{background:#1d4265}
+.btn.ghost{background:transparent}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn.danger{color:var(--dan);border-color:#e7c3bf}
+.btn.danger:hover{background:#fdf2f1}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11.5px;font-weight:500;color:var(--mut);padding:8px 12px;border-bottom:1px solid var(--bd);white-space:nowrap;background:#fafbfc}
+td{padding:10px 12px;border-bottom:1px solid var(--bd2);font-size:13px;vertical-align:middle}
+tbody tr:hover{background:#fbfcfd}
+tbody tr:last-child td{border-bottom:0}
+.num{font-variant-numeric:tabular-nums}
+.right{text-align:right}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11.5px;font-weight:500;white-space:nowrap}
+.b-amber{background:var(--amber-bg);color:var(--warn)}
+.b-blue{background:var(--blue-bg);color:#22568f}
+.b-green{background:var(--green-bg);color:var(--ok)}
+.b-gray{background:var(--gray-bg);color:#5b6472}
+.b-red{background:var(--red-bg);color:var(--dan)}
+.person{display:flex;align-items:center;gap:9px}
+.av{width:28px;height:28px;border-radius:50%;background:#eef2f7;color:var(--pri);display:grid;place-items:center;font-size:11.5px;font-weight:600;flex:0 0 28px}
+.name{font-weight:500;line-height:1.35}
+.tiny{font-size:11.5px;color:var(--mut);line-height:1.45}
+.bar{height:5px;background:#eef1f5;border-radius:3px;overflow:hidden;min-width:54px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.bar i.full{background:#1f8a4c}
+.bar i.zero{background:#d8dde4}
+.rowline{display:flex;align-items:center;gap:10px}
+.empty{padding:34px 16px;text-align:center;color:var(--mut);font-size:13px}
+.empty b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:4px}
+.mask{position:fixed;inset:0;background:rgba(17,26,37,.42);display:flex;align-items:flex-start;justify-content:center;padding:48px 16px;z-index:100;overflow:auto}
+.dlg{background:var(--card);border-radius:14px;box-shadow:var(--shadow-lg);width:100%;max-width:620px;overflow:hidden}
+.dlg.wide{max-width:760px}
+.dlg-hd{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border-bottom:1px solid var(--bd2)}
+.dlg-hd h3{font-size:14.5px}
+.dlg-bd{padding:16px 18px;max-height:min(66vh,620px);overflow:auto}
+.dlg-ft{display:flex;justify-content:flex-end;gap:8px;padding:13px 18px;border-top:1px solid var(--bd2);background:#fcfcfd}
+.x{border:0;background:none;font-size:19px;line-height:1;color:var(--mut);cursor:pointer;padding:2px 4px}
+.x:hover{color:var(--ink)}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.hr{height:1px;background:var(--bd2);margin:14px 0}
+.sec-t{font-size:12px;color:var(--mut);margin:0 0 8px;font-weight:500}
+.item-row{display:grid;grid-template-columns:1fr 76px 92px 30px;gap:6px;margin-bottom:6px}
+.item-row .del{border:1px solid var(--bd);background:#fff;border-radius:7px;cursor:pointer;color:var(--mut);font-size:12px}
+.item-head{margin-bottom:5px}
+.item-head span{font-size:11.5px;color:var(--mut)}
+.tot{display:flex;justify-content:flex-end;align-items:baseline;gap:8px;padding-top:8px;font-size:12.5px;color:var(--mut)}
+.tot b{font-size:16px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.logitem{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed var(--bd2);font-size:12.5px}
+.logitem time{color:var(--mut);flex:0 0 74px;font-variant-numeric:tabular-nums}
+#toast-root{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:#14202c;color:#fff;padding:9px 15px;border-radius:9px;font-size:12.5px;box-shadow:0 8px 24px rgba(16,24,40,.22);animation:tin .18s ease}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.calc-box{background:#fafbfc;border:1px solid var(--bd2);border-radius:10px;padding:12px 13px}
+.calc-box h4{font-size:12.5px;margin-bottom:9px}
+.out{background:var(--card);border:1px solid var(--bd);border-radius:9px;padding:10px 12px;margin-top:9px}
+.out .lb{font-size:11.5px;color:var(--mut)}
+.out .vl{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.out .vl small{font-size:11.5px;font-weight:400;color:var(--mut);margin-left:4px}
+.rate-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rate-cell{border:1px solid var(--bd2);border-radius:9px;padding:8px 10px;background:#fafbfc}
+.rate-cell .c{font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.rate-cell .c span{font-weight:400;color:var(--mut);font-size:11px}
+.rate-cell input{border:0;background:none;padding:2px 0 0;font-size:15px;font-variant-numeric:tabular-nums;width:100%}
+.rate-cell input:focus{box-shadow:none}
+.note{background:#f8fafc;border:1px solid var(--bd2);border-radius:9px;padding:10px 12px;font-size:12px;color:#55616f;line-height:1.65}
+.note b{color:var(--ink)}
+.banner{display:flex;align-items:center;gap:10px;background:#f8fafc;border:1px solid var(--bd2);border-radius:10px;padding:8px 12px;font-size:12.5px;color:#55616f;margin-bottom:12px;flex-wrap:wrap}
+.banner .sp{flex:1}
+.banner b{color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--bd);border-radius:20px;padding:2px 9px;font-size:11.5px;color:#4a5665;background:#fff}
+@media(max-width:1000px){
+  .g4{grid-template-columns:1fr 1fr}
+  .g2{grid-template-columns:1fr}
+  .calc{grid-template-columns:1fr}
+  .rate-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:860px){
+  .app{flex-direction:column}
+  .side{width:100%;flex:none;height:auto;position:static;border-right:0;border-bottom:1px solid var(--bd);padding:12px}
+  .nav{flex-direction:row;overflow-x:auto;gap:4px;-webkit-overflow-scrolling:touch}
+  .nav-item{white-space:nowrap;padding:7px 11px}
+  .side .foot{display:none}
+  .brand{padding-bottom:10px}
+  .wrap,.topbar{padding-left:14px;padding-right:14px}
+  .g4{grid-template-columns:1fr}
+  .f2,.f3{grid-template-columns:1fr}
+  .topbar h1{font-size:15px}
+  .who-lb{display:none}
+  .who select{min-width:88px}
+  .kpi .vl{font-size:21px}
+}
+@media(max-width:560px){
+  .dlg-bd{max-height:72vh}
+  .item-row{grid-template-columns:1fr 64px 84px 28px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mk">SH</div>
+      <div>
+        <div class="nm">SOHO 外贸工作台</div>
+        <div class="sb">Trade Pilot Desk</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="nav-item" data-r="dash"><span class="ic">◧</span>业务看板</button>
+      <button class="nav-item" data-r="crm"><span class="ic">◎</span>客户跟进</button>
+      <button class="nav-item" data-r="pi"><span class="ic">▤</span>PI 与收汇</button>
+      <button class="nav-item" data-r="quote"><span class="ic">⇄</span>报价与汇率</button>
+      <button class="nav-item" data-r="data"><span class="ic">⚙</span>数据与备份</button>
+    </nav>
+    <div class="foot">
+      本机模式 · 数据存于本浏览器<br>换设备请先导出备份
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pg-title">业务看板</h1>
+        <div class="sub" id="pg-sub">今日待跟进、在手订单与收汇概览</div>
+      </div>
+      <div class="who">
+        <span class="who-lb">当前操作人</span>
+        <select id="owner-sel"></select>
+        <b id="owner-hint"></b>
+      </div>
+    </header>
+    <div class="wrap" id="view"></div>
+  </main>
+</div>
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+
+<script>
+(function(){
+'use strict';
+
+var KEY='soho_desk_v1';
+var DEF_RATES={CNY:1,USD:7.23,EUR:7.85,GBP:9.18,JPY:0.048,AUD:4.72,CAD:5.26,HKD:0.92};
+var SYM={CNY:'¥',USD:'$',EUR:'€',GBP:'£',JPY:'¥',AUD:'A$',CAD:'C$',HKD:'HK$'};
+var CURS=['USD','EUR','GBP','JPY','AUD','CAD','HKD','CNY'];
+var STAGES=['意向','跟进中','已成交','已流失'];
+var ORDERS=['待确认','生产中','待发货','已完成'];
+var INCO=['FOB','CIF','CFR','EXW','DDP','FCA'];
+var TZS=[[-8,'UTC-8 洛杉矶'],[ -7,'UTC-7 丹佛'],[-6,'UTC-6 芝加哥 / 墨西哥城'],[-5,'UTC-5 纽约 / 多伦多'],[-4,'UTC-4 圣地亚哥 / 哈利法克斯'],[-3,'UTC-3 圣保罗 / 布宜诺斯艾利斯'],[0,'UTC+0 伦敦 / 里斯本'],[1,'UTC+1 柏林 / 巴黎 / 罗马'],[2,'UTC+2 开罗 / 约翰内斯堡'],[3,'UTC+3 利雅得 / 伊斯坦布尔 / 莫斯科'],[4,'UTC+4 迪拜 / 马斯喀特'],[5,'UTC+5 卡拉奇'],[5.5,'UTC+5:30 孟买 / 新德里'],[7,'UTC+7 曼谷 / 雅加达 / 河内'],[8,'UTC+8 北京 / 新加坡'],[9,'UTC+9 东京 / 首尔'],[10,'UTC+10 悉尼 / 墨尔本'],[12,'UTC+12 奥克兰']];
+
+function pad(n){return String(n).padStart(2,'0');}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function parseD(iso){var p=String(iso||'').split('-');return new Date(+p[0],(+p[1]||1)-1,+p[2]||1);}
+function addDays(iso,n){var d=parseD(iso||todayStr());d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function diffDays(a,b){return Math.round((parseD(b)-parseD(a))/86400000);}
+function monthKey(iso){return String(iso||'').slice(0,7);}
+function fmtNum(n){n=Number(n)||0;return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(amt,cur){return (SYM[cur]||'')+fmtNum(amt);}
+function uid(){return Math.random().toString(36).slice(2,9);}
+function initials(s){
+  s=String(s||'').trim();
+  if(!s)return '··';
+  if(/[\u4e00-\u9fa5]/.test(s))return s.slice(0,2);
+  var w=s.replace(/[^A-Za-z0-9 ]/g,' ').split(/\s+/).filter(Boolean);
+  if(!w.length)return '··';
+  if(w.length===1)return w[0].slice(0,2).toUpperCase();
+  return (w[0].charAt(0)+w[1].charAt(0)).toUpperCase();
+}
+
+var S=load();
+function load(){
+  try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.customers)return o;}}catch(e){}
+  return seed();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('保存失败：本地存储不可用');}}
+
+function seed(){
+  var t=todayStr();
+  var cs=[
+    {id:'c1',name:'Michael Braun',company:'Braun Industrie GmbH',country:'Germany',city:'Hamburg',tz:1,email:'m.braun@braun-industrie.de',stage:'跟进中',next:addDays(t,2),owner:'我',notes:'询 200 台液压泵 HP-200，等 CE 证书扫描件；对交期敏感，要求 30 天内发货。',logs:[{d:addDays(t,-9),x:'发送 HP-200 报价单 FOB Shanghai USD 186/pc，MOQ 200。'},{d:addDays(t,-3),x:'客户索要 CE 证书与工厂视频，已回复明日提供。'}]},
+    {id:'c2',name:'Sarah Whitfield',company:'Northline Supply Co.',country:'USA',city:'Chicago',tz:-6,email:'s.whitfield@northlinesupply.com',stage:'意向',next:t,owner:'我',notes:'亚马逊卖家，先要 50 台试单，若好卖年内追加 500 台。价格敏感。',logs:[{d:addDays(t,-2),x:'询价 50 台，问 FOB 价与到芝加哥海运时效。'}]},
+    {id:'c3',name:'Rajesh Menon',company:'Kavin Traders',country:'India',city:'Mumbai',tz:5.5,email:'rajesh@kavintraders.in',stage:'已成交',next:addDays(t,5),owner:'同事 A',notes:'老客户，年采购 3-4 柜；付款准时，偏好 T/T 30% 定金。',logs:[{d:addDays(t,-1),x:'PI-20261208-03 已签回，定金 30% 到账。'}]},
+    {id:'c4',name:'Lucas Almeida',company:'Almeida Comercial',country:'Brazil',city:'Sao Paulo',tz:-3,email:'lucas@almeida.com.br',stage:'跟进中',next:addDays(t,-3),owner:'同事 A',notes:'要 60 台，卡在价格，目标价 USD 175；另关心巴西进口关税与 DDP 可能。',logs:[{d:addDays(t,-12),x:'第一次还价至 USD 178，未接受。'}]},
+    {id:'c5',name:'Emma Clarke',company:'Clarke Tools Ltd',country:'UK',city:'Manchester',tz:0,email:'emma@clarketools.co.uk',stage:'已成交',next:addDays(t,9),owner:'我',notes:'返单客户，每年 Q1 与 Q4 各一单；要求中性包装，不要品牌 LOGO。',logs:[{d:addDays(t,-20),x:'400 台已出运，提单已电放，客户确认收货。'}]},
+    {id:'c6',name:'Ahmed Al-Farsi',company:'Gulf Machinery LLC',country:'UAE',city:'Dubai',tz:4,email:'ahmed@gulfmachinery.ae',stage:'意向',next:addDays(t,4),owner:'我',notes:'展会名片，做工程机械配件分销，要求先寄样机测试。',logs:[]}
+  ];
+  var pis=[
+    {id:'p1',no:'PI-20261203-01',custId:'c2',date:addDays(t,-7),cur:'USD',incoterm:'FOB',deposit:30,order:'生产中',ship:addDays(t,18),owner:'我',notes:'首单 50 台，中性彩箱，贴客户唛头。',items:[{d:'Hydraulic pump HP-200',q:50,u:186}],receipts:[{d:addDays(t,-5),a:2790}]},
+    {id:'p2',no:'PI-20261118-02',custId:'c5',date:addDays(t,-22),cur:'USD',incoterm:'FOB',deposit:30,order:'已完成',ship:addDays(t,-9),owner:'我',notes:'返单，中性包装。',items:[{d:'Hydraulic pump HP-200',q:400,u:172}],receipts:[{d:addDays(t,-20),a:20640},{d:addDays(t,-8),a:48160}]},
+    {id:'p3',no:'PI-20261208-03',custId:'c3',date:addDays(t,-2),cur:'USD',incoterm:'CIF',deposit:30,order:'待发货',ship:addDays(t,4),owner:'同事 A',notes:'CIF Nhava Sheva，订舱已完成，等尾款结清放单。',items:[{d:'Hydraulic pump HP-200',q:120,u:179}],receipts:[{d:addDays(t,-1),a:6444}]},
+    {id:'p4',no:'PI-20261110-04',custId:'c4',date:addDays(t,-30),cur:'USD',incoterm:'FOB',deposit:30,order:'待确认',ship:addDays(t,-2),owner:'同事 A',notes:'客户未回签，交期已过，需重新确认排产。',items:[{d:'Hydraulic pump HP-200',q:60,u:188}],receipts:[]}
+  ];
+  var quotes=[
+    {id:'q1',custId:'c1',product:'Hydraulic pump HP-200',cur:'USD',price:186,qty:200,cnyBase:1280,rate:7.23,date:addDays(t,-9),valid:30,owner:'我'},
+    {id:'q2',custId:'c4',product:'Hydraulic pump HP-200',cur:'USD',price:178,qty:60,cnyBase:1240,rate:7.23,date:addDays(t,-12),valid:15,owner:'同事 A'}
+  ];
+  return {owner:'我',owners:['我','同事 A'],rates:Object.assign({},DEF_RATES),customers:cs,pis:pis,quotes:quotes,seeded:true};
+}
+
+function rate(c){return (S.rates&&S.rates[c])||DEF_RATES[c]||1;}
+function toCNY(a,c){return (Number(a)||0)*rate(c);}
+function cust(id){return S.customers.find(function(c){return c.id===id;});}
+function piTotal(p){return (p.items||[]).reduce(function(s,i){return s+(Number(i.q)||0)*(Number(i.u)||0);},0);}
+function piPaid(p){return (p.receipts||[]).reduce(function(s,r){return s+(Number(r.a)||0);},0);}
+function payStatus(p){var t=piTotal(p),d=piPaid(p);if(t<=0||d<=0)return '未付款';if(d+0.005>=t)return '已付清';return '部分付款';}
+function paidPct(p){var t=piTotal(p);return t<=0?0:Math.min(100,Math.round(piPaid(p)/t*100));}
+function localClock(tz){var now=new Date();var utc=now.getTime()+now.getTimezoneOffset()*60000;var d=new Date(utc+tz*3600000);return pad(d.getHours())+':'+pad(d.getMinutes());}
+function localHour(tz){var now=new Date();var utc=now.getTime()+now.getTimezoneOffset()*60000;var d=new Date(utc+tz*3600000);return d.getHours()+d.getMinutes()/60;}
+function bestSendBJ(tz){var h=(9.5-tz+8+24)%24;var hh=Math.floor(h);var mm=Math.round((h-hh)*60);if(mm===60){mm=0;hh=(hh+1)%24;}return pad(hh)+':'+pad(mm);}
+function niceContact(tz){var h=localHour(tz);return h>=9&&h<11.5;}
+
+function stageBadge(s){
+  var m={'意向':'b-amber','跟进中':'b-blue','已成交':'b-green','已流失':'b-gray'};
+  return '<span class="badge '+(m[s]||'b-gray')+'">'+esc(s)+'</span>';
+}
+function payBadge(s){
+  var m={'未付款':'b-red','部分付款':'b-amber','已付清':'b-green'};
+  return '<span class="badge '+(m[s]||'b-gray')+'">'+esc(s)+'</span>';
+}
+function orderBadge(s){
+  var m={'待确认':'b-gray','生产中':'b-amber','待发货':'b-blue','已完成':'b-green'};
+  return '<span class="badge '+(m[s]||'b-gray')+'">'+esc(s)+'</span>';
+}
+function followTag(iso){
+  if(!iso)return '<span class="tiny">未设置</span>';
+  var d=diffDays(todayStr(),iso);
+  if(d<0)return '<span class="badge b-red">逾期 '+(-d)+' 天</span>';
+  if(d===0)return '<span class="badge b-amber">今日</span>';
+  if(d<=3)return '<span class="badge b-blue">'+d+' 天后</span>';
+  return '<span class="tiny">'+esc(iso)+' · '+d+' 天后</span>';
+}
+
+function toast(msg){
+  var r=document.getElementById('toast-root');
+  var el=document.createElement('div');el.className='toast';el.textContent=msg;r.appendChild(el);
+  setTimeout(function(){el.style.opacity='0';el.style.transition='opacity .2s';setTimeout(function(){el.remove();},220);},1900);
+}
+
+var route='dash';
+var META={
+  dash:['业务看板','今日待跟进、在手订单与收汇概览'],
+  crm:['客户跟进','四阶段流转 · 时区对齐 · 下次跟进日'],
+  pi:['PI 与收汇','形式发票、定金尾款与交期红线'],
+  quote:['报价与汇率','人民币底价 ↔ 外币报价双向折算'],
+  data:['数据与备份','操作人、汇率与本地数据导出']
+};
+
+function render(){
+  document.querySelectorAll('.nav-item').forEach(function(b){b.classList.toggle('active',b.dataset.r===route);});
+  document.getElementById('pg-title').textContent=META[route][0];
+  document.getElementById('pg-sub').textContent=META[route][1];
+  var v=document.getElementById('view');
+  if(route==='dash')viewDash(v);
+  else if(route==='crm')viewCRM(v);
+  else if(route==='pi')viewPI(v);
+  else if(route==='quote')viewQuote(v);
+  else viewData(v);
+  window.scrollTo({top:0,behavior:'auto'});
+}
+
+function go(r){
+  if(!META[r])r='dash';
+  route=r;
+  if(location.hash.slice(1)!==r)location.hash=r;
+  render();
+}
+document.querySelectorAll('.nav-item').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.r);});});
+window.addEventListener('hashchange',function(){
+  var r=location.hash.slice(1);
+  if(META[r]&&r!==route){route=r;render();}
+});
+
+var ownerSel=document.getElementById('owner-sel');
+function renderOwnerSel(){
+  ownerSel.innerHTML=S.owners.map(function(o){return '<option'+(o===S.owner?' selected':'')+'>'+esc(o)+'</option>';}).join('');
+  document.getElementById('owner-hint').textContent='';
+}
+ownerSel.addEventListener('change',function(){S.owner=ownerSel.value;save();render();toast('已切换操作人：'+S.owner);});
+
+function viewDash(v){
+  var t=todayStr();
+  var openPis=S.pis.filter(function(p){return p.order!=='已完成';});
+  var openCNY=openPis.reduce(function(s,p){return s+toCNY(piTotal(p),p.cur);},0);
+  var thisM=monthKey(t);
+  var mIn=S.pis.reduce(function(s,p){return s+p.receipts.filter(function(r){return monthKey(r.d)===thisM;}).reduce(function(a,r){return a+toCNY(r.a,p.cur);},0);},0);
+  var due=S.customers.filter(function(c){return c.stage!=='已流失'&&c.next&&diffDays(t,c.next)<=0;});
+  var receivable=S.pis.reduce(function(s,p){var gap=piTotal(p)-piPaid(p);return s+(gap>0?toCNY(gap,p.cur):0);},0);
+
+  var risk=[];
+  S.pis.forEach(function(p){
+    var st=payStatus(p);
+    if(p.order==='已完成')return;
+    var dd=p.ship?diffDays(t,p.ship):null;
+    if(dd!==null&&dd<0&&st!=='已付清'){risk.push({t:'bad',x:'<b>'+esc(p.no)+'</b> 交期已过 '+(-dd)+' 天，付款状态「'+st+'」，需重新确认排产并催款',c:cust(p.custId)?cust(p.custId).company:''});}
+    else if(dd!==null&&dd<=7&&st!=='已付清'){risk.push({t:'warn',x:'<b>'+esc(p.no)+'</b> 距交期 '+dd+' 天，'+st+'（未收 '+money(piTotal(p)-piPaid(p),p.cur)+'），发货前须结清',c:cust(p.custId)?cust(p.custId).company:''});}
+    if(p.order==='待确认'&&dd!==null&&dd<0){/* covered above */}
+  });
+  S.quotes.forEach(function(q){
+    var left=q.valid-diffDays(q.date,t);
+    if(left<0)risk.push({t:'warn',x:'<b>'+esc(q.product)+'</b> 报价已过期 '+(-left)+' 天（'+esc(cust(q.custId)?cust(q.custId).company:'')+'），需重新锁价',c:''});
+    else if(left<=5)risk.push({t:'warn',x:'<b>'+esc(q.product)+'</b> 报价 '+left+' 天后失效（'+esc(cust(q.custId)?cust(q.custId).company:'')+'）',c:''});
+  });
+
+  var stageCount={};STAGES.forEach(function(s){stageCount[s]=0;});
+  S.customers.forEach(function(c){if(stageCount[c.stage]!=null)stageCount[c.stage]++;});
+  var maxStage=Math.max.apply(null,STAGES.map(function(s){return stageCount[s];}).concat([1]));
+
+  var months=[];for(var i=5;i>=0;i--){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);months.push(d.getFullYear()+'-'+pad(d.getMonth()+1));}
+  var mSum=months.map(function(mk){return S.pis.reduce(function(s,p){return s+p.receipts.filter(function(r){return monthKey(r.d)===mk;}).reduce(function(a,r){return a+toCNY(r.a,p.cur);},0);},0);});
+  var mMax=Math.max.apply(null,mSum.concat([1]));
+  var barsW=560,barsH=120,barGap=14,barW=(barsW-barGap*(months.length-1))/months.length;
+  var bars='<line x1="0" y1="120" x2="560" y2="120" stroke="#e9edf2" stroke-width="1"></line>';
+  months.forEach(function(mk,idx){
+    var h=Math.max(3,Math.round(mSum[idx]/mMax*96));
+    var x=idx*(barW+barGap),y=barsH-h;
+    bars+='<rect x="'+x+'" y="'+y+'" width="'+barW+'" height="'+h+'" rx="3" fill="'+(idx===months.length-1?'#0d8f8f':'#b9c6d3')+'"></rect>';
+    bars+='<text x="'+(x+barW/2)+'" y="'+(barsH+16)+'" font-size="11" text-anchor="middle" fill="#6b7684">'+mk.slice(5)+'月</text>';
+    if(mSum[idx]>0)bars+='<text x="'+(x+barW/2)+'" y="'+(y-6)+'" font-size="10.5" text-anchor="middle" fill="#14202c">'+(Math.round(mSum[idx]/1000))+'k</text>';
+  });
+
+  var dueRows=due.slice(0,5).map(function(c){
+    return '<div class="rowline" style="padding:10px 0;border-bottom:1px dashed var(--bd2)">'+
+      '<div class="av">'+esc(initials(c.company||c.name))+'</div>'+
+      '<div style="flex:1;min-width:0">'+
+        '<div class="name" style="font-size:13px">'+esc(c.company)+'</div>'+
+        '<div class="tiny">'+esc(c.name)+' · '+esc(c.country)+' 当地 '+localClock(c.tz)+' · 建议北京 '+bestSendBJ(c.tz)+' 发送</div>'+
+      '</div>'+
+      '<div style="text-align:right">'+followTag(c.next)+'<div style="margin-top:4px"><button class="btn sm" data-follow="'+c.id+'">记跟进</button></div></div>'+
+    '</div>';
+  }).join('');
+
+  v.innerHTML=
+  (S.seeded?'<div class="banner"><span>当前页面载入的是<b>示例数据</b>（6 家客户 / 4 张 PI / 2 条报价），方便你先看结构。真实使用前建议换成空白台账。</span><span class="sp"></span><button class="btn sm" data-clear-seed>换成空白台账</button><button class="btn sm ghost" data-dismiss-seed>知道了</button></div>':'')+
+  '<div class="grid g4" style="margin-bottom:12px">'+
+    kpi('在手订单金额','¥'+fmtNum(openCNY),openPis.length+' 张未完成 PI · 按锁价汇率折算','d-blue')+
+    kpi('本月已收汇','¥'+fmtNum(mIn),'计入 '+thisM+' 全部收款记录','d-green')+
+    kpi('待跟进客户',String(due.length),'含今日到期与逾期未联系','d-amber')+
+    kpi('未收款项','¥'+fmtNum(receivable),'全部 PI 尾款合计（折人民币）','d-red')+
+  '</div>'+
+  '<div class="grid g2" style="margin-bottom:12px">'+
+    '<div class="card"><div class="hd"><h3>今日待跟进</h3><span class="hint">按对方当地时间判断联络窗口</span></div><div class="bd" style="padding:4px 16px 14px">'+
+      (dueRows||'<div class="empty"><b>今日无待跟进</b>所有客户的跟进日都在未来</div>')+
+    '</div></div>'+
+    '<div class="card"><div class="hd"><h3>客户阶段分布</h3><span class="hint">共 '+S.customers.length+' 家</span></div><div class="bd">'+
+      STAGES.map(function(s){
+        var n=stageCount[s];var pct=Math.round(n/(S.customers.length||1)*100);var w=n>0?Math.max(4,pct):0;
+        var dm={'意向':'d-amber','跟进中':'d-blue','已成交':'d-green','已流失':'d-gray'}[s];
+        return '<div style="margin-bottom:11px"><div class="rowline" style="justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span><i class="dot '+dm+'" style="margin-right:6px"></i>'+s+'</span><span class="num" style="color:var(--mut)">'+n+' 家 · '+pct+'%</span></div><div class="bar" style="height:6px"><i style="width:'+w+'%;background:'+(s==='已成交'?'#1f8a4c':s==='已流失'?'#b7bfc9':s==='意向'?'#d99a2b':'#2f6db5')+'"></i></div></div>';
+      }).join('')+
+    '</div></div>'+
+  '</div>'+
+  '<div class="grid g2">'+
+    '<div class="card"><div class="hd"><h3>近 6 个月收汇（折人民币）</h3><span class="hint">单位：千元</span></div><div class="bd">'+
+      '<svg viewBox="0 0 560 160" width="100%" height="160" role="img"><title>近六个月收汇趋势</title>'+bars+'</svg>'+
+    '</div></div>'+
+    '<div class="card"><div class="hd"><h3>风险提醒</h3><span class="hint">交期 / 付款 / 报价有效期</span></div><div class="bd" style="padding-top:8px">'+
+      (risk.length?risk.slice(0,6).map(function(r){
+        return '<div style="display:flex;gap:9px;padding:8px 0;border-bottom:1px dashed var(--bd2);font-size:12.5px;line-height:1.6"><i class="dot '+(r.t==='bad'?'d-red':'d-amber')+'" style="margin-top:6px;flex:0 0 6px"></i><div>'+r.x+(r.c?'<div class="tiny" style="margin-top:1px">'+esc(r.c)+'</div>':'')+'</div></div>';
+      }).join(''):'<div class="empty"><b>暂无风险项</b>交期与报价均在安全区间</div>')+
+    '</div></div>'+
+  '</div>';
+
+  v.querySelectorAll('[data-follow]').forEach(function(b){
+    b.addEventListener('click',function(){openFollowModal(b.dataset.follow);});
+  });
+  var dismiss=v.querySelector('[data-dismiss-seed]');
+  if(dismiss)dismiss.addEventListener('click',function(){S.seeded=false;save();render();});
+  var clear=v.querySelector('[data-clear-seed]');
+  if(clear)clear.addEventListener('click',function(){
+    if(!confirm('将删除示例客户、PI 与报价，换成空白台账。若你已录入真实数据，请先到「数据与备份」导出。继续？'))return;
+    S={owner:S.owner,owners:S.owners,rates:S.rates,customers:[],pis:[],quotes:[],seeded:false};
+    save();render();toast('已换成空白台账，可以从新建客户开始');
+  });
+}
+function kpi(lb,vl,ft,dot){
+  return '<div class="card kpi"><div class="lb"><i class="dot '+dot+'"></i>'+lb+'</div><div class="vl">'+vl+'</div><div class="ft">'+ft+'</div></div>';
+}
+
+function viewCRM(v){
+  var kw='',st='全部',who='全部';
+  function draw(){
+    var list=S.customers.filter(function(c){
+      if(st!=='全部'&&c.stage!==st)return false;
+      if(who==='我的'&&c.owner!==S.owner)return false;
+      if(kw){var k=kw.toLowerCase();if((c.company+' '+c.name+' '+c.country+' '+c.city+' '+(c.notes||'')).toLowerCase().indexOf(k)<0)return false;}
+      return true;
+    }).sort(function(a,b){
+      var ca=a.stage==='已流失'?1:0,cb=b.stage==='已流失'?1:0;
+      if(ca!==cb)return ca-cb;
+      return (a.next||'9999')<(b.next||'9999')?-1:1;
+    });
+
+    var rows=list.map(function(c){
+      var piCount=S.pis.filter(function(p){return p.custId===c.id;}).length;
+      return '<tr>'+
+        '<td><div class="person"><div class="av">'+esc(initials(c.company||c.name))+'</div><div><div class="name">'+esc(c.company)+'</div><div class="tiny">'+esc(c.name)+' · '+esc(c.email||'无邮箱')+'</div></div></div></td>'+
+        '<td>'+esc(c.country)+'<div class="tiny">'+esc(c.city)+' · '+(c.tz>=0?'UTC+':'UTC')+c.tz+' · 当地 '+localClock(c.tz)+(niceContact(c.tz)?' <span style="color:var(--ok)">联络窗口</span>':'')+'</div></td>'+
+        '<td>'+stageBadge(c.stage)+'</td>'+
+        '<td>'+followTag(c.next)+'</td>'+
+        '<td class="num right">'+(piCount||'—')+'</td>'+
+        '<td><div style="display:flex;gap:5px;justify-content:flex-end">'+
+          '<button class="btn sm" data-follow="'+c.id+'">记跟进</button>'+
+          '<button class="btn sm" data-edit="'+c.id+'">编辑</button>'+
+        '</div></td>'+
+      '</tr>';
+    }).join('');
+
+    document.getElementById('crm-body').innerHTML=rows||'<tr><td colspan="6"><div class="empty"><b>没有匹配的客户</b>换个筛选条件，或新建一个客户</div></td></tr>';
+    document.getElementById('crm-body').querySelectorAll('[data-follow]').forEach(function(b){b.addEventListener('click',function(){openFollowModal(b.dataset.follow);});});
+    document.getElementById('crm-body').querySelectorAll('[data-edit]').forEach(function(b){b.addEventListener('click',function(){openCustomerModal(b.dataset.edit);});});
+    document.getElementById('crm-count').textContent=list.length+' 家';
+  }
+
+  v.innerHTML=
+  '<div class="toolbar">'+
+    '<input type="text" id="crm-kw" placeholder="搜索公司 / 联系人 / 国家 / 需求" style="max-width:260px">'+
+    '<select id="crm-stage" style="width:auto">'+['全部'].concat(STAGES).map(function(s){return '<option>'+s+'</option>';}).join('')+'</select>'+
+    '<select id="crm-who" style="width:auto"><option>全部</option><option>我的</option></select>'+
+    '<span class="tiny" id="crm-count">—</span>'+
+    '<div class="sp"></div>'+
+    '<button class="btn primary" id="crm-new">+ 新建客户</button>'+
+  '</div>'+
+  '<div class="card"><div class="bd tight tw"><table><thead><tr><th>客户</th><th>国家 / 时区</th><th>阶段</th><th>下次跟进</th><th class="right">PI</th><th class="right">操作</th></tr></thead><tbody id="crm-body"></tbody></table></div></div>'+
+  '<div class="note" style="margin-top:12px">跟进节奏：新询盘 2–6 小时内首回；日常跟进默认 <b>7 天后</b>；关键谈判节点按 <b>24–48 小时</b>跟进。建议在对方当地 <b>9:00–11:00</b> 发送（表内「建议北京 xx:xx」已按时区换算）。</div>';
+
+  var kwEl=document.getElementById('crm-kw');
+  kwEl.addEventListener('input',function(){kw=kwEl.value.trim();draw();});
+  document.getElementById('crm-stage').addEventListener('change',function(e){st=e.target.value;draw();});
+  document.getElementById('crm-who').addEventListener('change',function(e){who=e.target.value;draw();});
+  document.getElementById('crm-new').addEventListener('click',function(){openCustomerModal(null);});
+  draw();
+}
+
+function viewPI(v){
+  var flt='全部';
+  function draw(){
+    var list=S.pis.filter(function(p){return flt==='全部'||payStatus(p)===flt||p.order===flt;}).slice().sort(function(a,b){
+      var ca=a.order==='已完成'?1:0,cb=b.order==='已完成'?1:0;
+      if(ca!==cb)return ca-cb;
+      return (a.ship||'9999')<(b.ship||'9999')?-1:1;
+    });
+    var tot={all:0,paid:0};
+    S.pis.forEach(function(p){tot.all+=toCNY(piTotal(p),p.cur);tot.paid+=toCNY(piPaid(p),p.cur);});
+    document.getElementById('pi-sum').innerHTML=
+      '<span class="pill">合同总额 <b class="num" style="margin-left:4px">¥'+fmtNum(tot.all)+'</b></span>'+
+      '<span class="pill">已收 <b class="num" style="margin-left:4px;color:var(--ok)">¥'+fmtNum(tot.paid)+'</b></span>'+
+      '<span class="pill">未收 <b class="num" style="margin-left:4px;color:var(--dan)">¥'+fmtNum(tot.all-tot.paid)+'</b></span>';
+    var rows=list.map(function(p){
+      var c=cust(p.custId);
+      var dd=p.ship?diffDays(todayStr(),p.ship):null;
+      var shipTag=p.ship?(dd<0?'<span class="badge b-red">已过 '+(-dd)+' 天</span>':dd<=7?'<span class="badge b-amber">'+dd+' 天后</span>':'<span class="tiny">'+esc(p.ship)+'</span>'):'<span class="tiny">—</span>';
+      var first=(p.items&&p.items[0])?p.items[0].d+(p.items.length>1?' 等 '+p.items.length+' 项':''):'—';
+      return '<tr>'+
+        '<td><div class="name num">'+esc(p.no)+'</div><div class="tiny">'+esc(p.incoterm)+' · '+esc(p.date)+'</div></td>'+
+        '<td>'+esc(c?c.company:'—')+'<div class="tiny">'+esc(c?c.name:'')+'</div></td>'+
+        '<td><div class="tiny" style="color:var(--ink)">'+esc(first)+'</div></td>'+
+        '<td class="num right">'+money(piTotal(p),p.cur)+'<div class="tiny">折 ¥'+fmtNum(toCNY(piTotal(p),p.cur))+'</div></td>'+
+        '<td><div class="rowline"><div class="bar"><i class="'+(paidPct(p)>=100?'full':paidPct(p)===0?'zero':'')+'" style="width:'+paidPct(p)+'%"></i></div><span class="tiny num">'+paidPct(p)+'%</span></div><div class="tiny" style="margin-top:3px">已收 '+money(piPaid(p),p.cur)+'</div></td>'+
+        '<td>'+payBadge(payStatus(p))+'</td>'+
+        '<td>'+shipTag+'</td>'+
+        '<td>'+orderBadge(p.order)+'</td>'+
+        '<td><div style="display:flex;gap:5px;justify-content:flex-end">'+
+          '<button class="btn sm" data-pay="'+p.id+'">登记收款</button>'+
+          '<button class="btn sm" data-editpi="'+p.id+'">编辑</button>'+
+        '</div></td>'+
+      '</tr>';
+    }).join('');
+    document.getElementById('pi-body').innerHTML=rows||'<tr><td colspan="8"><div class="empty"><b>没有符合条件的 PI</b>换个筛选，或新建一张形式发票</div></td></tr>';
+    document.getElementById('pi-body').querySelectorAll('[data-pay]').forEach(function(b){b.addEventListener('click',function(){openReceiptModal(b.dataset.pay);});});
+    document.getElementById('pi-body').querySelectorAll('[data-editpi]').forEach(function(b){b.addEventListener('click',function(){openPIModal(b.dataset.editpi);});});
+  }
+  v.innerHTML=
+  '<div class="toolbar"><div id="pi-sum" style="display:flex;gap:8px;flex-wrap:wrap"></div><div class="sp"></div>'+
+    '<select id="pi-flt" style="width:auto"><option>全部</option><option>未付款</option><option>部分付款</option><option>已付清</option><option>待确认</option><option>生产中</option><option>待发货</option><option>已完成</option></select>'+
+    '<button class="btn primary" id="pi-new">+ 新建 PI</button>'+
+  '</div>'+
+  '<div class="card"><div class="bd tight tw"><table><thead><tr><th>PI 号</th><th>客户</th><th>品名</th><th class="right">金额</th><th>收款进度</th><th>付款状态</th><th>交期</th><th>订单状态</th><th class="right">操作</th></tr></thead><tbody id="pi-body"></tbody></table></div></div>'+
+  '<div class="note" style="margin-top:12px">交期红线：<b>提前 7 天</b>预警排产与订舱；<b>发货前必须核查尾款</b>，未结清不放单、不电放提单。付款状态由收款记录自动判定，无需手工改。</div>';
+  document.getElementById('pi-flt').addEventListener('change',function(e){flt=e.target.value;draw();});
+  document.getElementById('pi-new').addEventListener('click',function(){openPIModal(null);});
+  draw();
+}
+
+function viewQuote(v){
+  v.innerHTML=
+  '<div class="grid g2" style="margin-bottom:12px">'+
+    '<div class="card"><div class="hd"><h3>双向折算器</h3><span class="hint">汇率取下方汇率表</span></div><div class="bd">'+
+      '<div class="calc">'+
+        '<div class="calc-box"><h4>人民币底价 → 外币报价</h4>'+
+          '<div class="f2" style="margin-bottom:8px"><div><label class="tiny">人民币底价 ¥</label><input type="number" id="c-cny" value="1280" step="0.01"></div><div><label class="tiny">币种</label><select id="c-cur">'+CURS.filter(function(c){return c!=='CNY';}).map(function(c){return '<option>'+c+'</option>';}).join('')+'</select></div></div>'+
+          '<div class="f2"><div><label class="tiny">汇率缓冲 %</label><input type="number" id="c-buf" value="2" step="0.5"></div><div><label class="tiny">目标毛利率 %</label><input type="number" id="c-gm" value="0" step="0.5"></div></div>'+
+          '<div class="out"><div class="lb">建议报价</div><div class="vl" id="c-out">—</div><div class="lb" id="c-out2" style="margin-top:2px"></div></div>'+
+        '</div>'+
+        '<div class="calc-box"><h4>外币成交价 → 结汇人民币</h4>'+
+          '<div class="f2" style="margin-bottom:8px"><div><label class="tiny">外币金额</label><input type="number" id="c-fx" value="186" step="0.01"></div><div><label class="tiny">币种</label><select id="c-cur2">'+CURS.filter(function(c){return c!=='CNY';}).map(function(c){return '<option>'+c+'</option>';}).join('')+'</select></div></div>'+
+          '<div><label class="tiny">数量 / 件数</label><input type="number" id="c-qty" value="200" step="1"></div>'+
+          '<div class="out"><div class="lb">结汇收入</div><div class="vl" id="c-in">—</div><div class="lb" id="c-in2" style="margin-top:2px"></div></div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="note" style="margin-top:10px">缓冲的作用：报价按「汇率再跌 X% 仍不亏」来报，把汇率风险前置到价格里。报价单务必写明 <b>Price valid for 15 days due to exchange rate fluctuation</b>。</div>'+
+    '</div></div>'+
+    '<div class="card"><div class="hd"><h3>汇率表</h3><span class="hint">CNY per unit · 可直接改</span></div><div class="bd"><div class="rate-grid" id="rate-grid"></div>'+
+      '<div class="note" style="margin-top:10px">改完立即生效，报价与看板折算同步更新。真实成交请以银行结汇单为准，这里只是报价基准。</div></div></div>'+
+  '</div>'+
+  '<div class="card"><div class="hd"><h3>报价记录</h3><span class="hint">含有效期倒计时</span></div><div class="bd tight tw"><table><thead><tr><th>客户</th><th>产品</th><th class="right">报价</th><th class="right">数量</th><th>报价日</th><th>剩余有效期</th><th class="right">操作</th></tr></thead><tbody id="q-body"></tbody></table></div></div>';
+
+  function calc(){
+    var cnyV=Number(document.getElementById('c-cny').value)||0;
+    var buf=Number(document.getElementById('c-buf').value)||0;
+    var gm=Number(document.getElementById('c-gm').value)||0;
+    var cur=document.getElementById('c-cur').value;
+    var r=rate(cur);
+    var raw=cnyV*(1+gm/100)/r;
+    var priced=cnyV/(r*(1-buf/100))*(1+gm/100);
+    document.getElementById('c-out').innerHTML=SYM[cur]+fmtNum(priced)+'<small>per pc</small>';
+    document.getElementById('c-out2').textContent='裸折算 '+SYM[cur]+fmtNum(raw)+'（按 1 '+cur+' = '+r+' CNY）+ '+buf+'% 缓冲';
+    var fx=Number(document.getElementById('c-fx').value)||0,qty=Number(document.getElementById('c-qty').value)||0;
+    var cur2=document.getElementById('c-cur2').value,r2=rate(cur2);
+    document.getElementById('c-in').innerHTML='¥'+fmtNum(toCNY(fx*qty,cur2))+'<small>'+qty+' 件</small>';
+    document.getElementById('c-in2').textContent='单件折 ¥'+fmtNum(toCNY(fx,cur2))+' · 1 '+cur2+' = '+r2+' CNY';
+  }
+  ['c-cny','c-buf','c-gm','c-cur','c-fx','c-qty','c-cur2'].forEach(function(id){
+    document.getElementById(id).addEventListener('input',calc);
+    document.getElementById(id).addEventListener('change',calc);
+  });
+
+  var rg=document.getElementById('rate-grid');
+  rg.innerHTML=CURS.map(function(c){
+    return '<div class="rate-cell"><div class="c">'+c+'<span>'+SYM[c]+'</span></div><input type="number" step="0.0001" data-rate="'+c+'" value="'+rate(c)+'"'+(c==='CNY'?' disabled':'')+'></div>';
+  }).join('');
+  rg.querySelectorAll('[data-rate]').forEach(function(inp){
+    inp.addEventListener('change',function(){
+      var c=inp.dataset.rate,v=Number(inp.value);
+      if(!(v>0)){toast('汇率必须大于 0');inp.value=rate(c);return;}
+      S.rates[c]=v;save();calc();drawQ();toast(c+' 汇率已更新为 '+v);
+    });
+  });
+
+  function drawQ(){
+    var body=document.getElementById('q-body');
+    var rows=S.quotes.slice().sort(function(a,b){return a.date<b.date?1:-1;}).map(function(q){
+      var c=cust(q.custId);
+      var left=q.valid-diffDays(q.date,todayStr());
+      var tag=left<0?'<span class="badge b-red">已过期 '+(-left)+' 天</span>':left<=5?'<span class="badge b-amber">剩 '+left+' 天</span>':'<span class="badge b-green">剩 '+left+' 天</span>';
+      return '<tr><td>'+esc(c?c.company:'—')+'</td><td>'+esc(q.product)+'</td><td class="right num">'+money(q.price,q.cur)+'<div class="tiny">折 ¥'+fmtNum(toCNY(q.price,q.cur))+'</div></td><td class="right num">'+q.qty+'</td><td class="num">'+esc(q.date)+'</td><td>'+tag+'</td><td class="right"><button class="btn sm" data-delq="'+q.id+'">删除</button></td></tr>';
+    }).join('');
+    body.innerHTML=rows||'<tr><td colspan="7"><div class="empty"><b>还没有报价记录</b>用左侧折算器算出报价后，可在客户页或 PI 里留档</div></td></tr>';
+    body.querySelectorAll('[data-delq]').forEach(function(b){
+      b.addEventListener('click',function(){S.quotes=S.quotes.filter(function(x){return x.id!==b.dataset.delq;});save();drawQ();toast('已删除报价记录');});
+    });
+  }
+  drawQ();
+  calc();
+  window.__calc=calc;window.__drawQ=drawQ;
+}
+
+function viewData(v){
+  v.innerHTML=
+  '<div class="grid g2">'+
+    '<div class="card"><div class="hd"><h3>操作人与汇率</h3><span class="hint">本机模式</span></div><div class="bd">'+
+      '<div class="field"><label>当前操作人</label><select id="d-owner">'+S.owners.map(function(o){return '<option'+(o===S.owner?' selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select></div>'+
+      '<div class="field"><label>新增操作人</label><div style="display:flex;gap:8px"><input type="text" id="d-new" placeholder="例如 同事 B"><button class="btn" id="d-add">添加</button></div></div>'+
+      '<div class="field"><label>已有成员</label><div style="display:flex;gap:6px;flex-wrap:wrap">'+S.owners.map(function(o){
+        return '<span class="pill">'+esc(o)+(S.owners.length>1?' <button class="x" style="font-size:14px" data-rm="'+esc(o)+'">×</button>':'')+'</span>';
+      }).join('')+'</div></div>'+
+      '<div class="note">操作人只用于<b>归属标记</b>：客户与 PI 记录创建人，可按「我的 / 全部」筛选。它<b>不是登录</b>——同一台电脑上任何人打开都能看到全部数据。要真实账号隔离与跨设备同步，需要接云端后端。</div>'+
+    '</div></div>'+
+    '<div class="card"><div class="hd"><h3>数据备份</h3><span class="hint">JSON 全量</span></div><div class="bd">'+
+      '<div class="note" style="margin-bottom:12px">当前数据：<b>'+S.customers.length+'</b> 位客户 · <b>'+S.pis.length+'</b> 张 PI · <b>'+S.quotes.length+'</b> 条报价。存于本浏览器 localStorage，<b>清缓存、换浏览器、换电脑都会丢失</b>，请定期导出。</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+        '<button class="btn primary" id="d-export">导出备份</button>'+
+        '<button class="btn" id="d-import">导入备份</button>'+
+        '<button class="btn danger" id="d-reset">清空全部数据</button>'+
+      '</div>'+
+      '<input type="file" id="d-file" accept="application/json" style="display:none">'+
+      '<div class="hr"></div>'+
+      '<div class="tiny">升级路径：把存储层换成云端后端（数据库 + 登录）即可实现多人真账号、手机电脑同步，业务页面无需重写。届时「当前操作人」会自动变成登录用户。</div>'+
+    '</div></div>'+
+  '</div>';
+
+  document.getElementById('d-owner').addEventListener('change',function(e){S.owner=e.target.value;save();renderOwnerSel();render();toast('已切换操作人：'+S.owner);});
+  document.getElementById('d-add').addEventListener('click',function(){
+    var el=document.getElementById('d-new');var n=el.value.trim();
+    if(!n)return toast('请输入名字');
+    if(S.owners.indexOf(n)>=0)return toast('该成员已存在');
+    S.owners.push(n);save();render();toast('已添加成员：'+n);
+  });
+  v.querySelectorAll('[data-rm]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var n=b.dataset.rm;
+      S.owners=S.owners.filter(function(o){return o!==n;});
+      if(S.owner===n)S.owner=S.owners[0];
+      save();renderOwnerSel();render();toast('已移除成员：'+n);
+    });
+  });
+  document.getElementById('d-export').addEventListener('click',function(){
+    var blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='soho-desk-backup-'+todayStr()+'.json';
+    a.click();URL.revokeObjectURL(a.href);
+    toast('备份已导出');
+  });
+  document.getElementById('d-import').addEventListener('click',function(){document.getElementById('d-file').click();});
+  document.getElementById('d-file').addEventListener('change',function(e){
+    var f=e.target.files[0];if(!f)return;
+    var fr=new FileReader();
+    fr.onload=function(){
+      try{
+        var o=JSON.parse(fr.result);
+        if(!o||!o.customers)throw new Error('格式不符');
+        S=o;if(!S.rates)S.rates=Object.assign({},DEF_RATES);if(!S.owners)S.owners=[S.owner||'我'];if(!S.quotes)S.quotes=[];
+        save();renderOwnerSel();render();toast('导入成功：'+S.customers.length+' 位客户');
+      }catch(err){toast('导入失败：文件不是有效备份');}
+    };
+    fr.readAsText(f);
+    e.target.value='';
+  });
+  document.getElementById('d-reset').addEventListener('click',function(){
+    if(!confirm('将清空本机全部客户、PI 与报价数据，且无法恢复。建议先导出备份。继续？'))return;
+    S={owner:'我',owners:['我'],rates:Object.assign({},DEF_RATES),customers:[],pis:[],quotes:[],seeded:false};
+    save();renderOwnerSel();render();toast('已清空，起始为空台账');
+  });
+}
+
+function modal(opts){
+  var root=document.getElementById('modal-root');
+  root.innerHTML='<div class="mask"><div class="dlg'+(opts.wide?' wide':'')+'">'+
+    '<div class="dlg-hd"><h3>'+esc(opts.title)+'</h3><button class="x" data-close>×</button></div>'+
+    '<div class="dlg-bd">'+opts.body+'</div>'+
+    '<div class="dlg-ft"><button class="btn ghost" data-close>取消</button>'+(opts.extra||'')+'<button class="btn primary" id="m-ok">'+esc(opts.okText||'保存')+'</button></div>'+
+    '</div></div>';
+  var mask=root.querySelector('.mask');
+  mask.addEventListener('click',function(e){
+    if(e.target.classList.contains('mask'))return closeModal();
+    if(e.target.closest('[data-close]'))return closeModal();
+  });
+  root.querySelector('#m-ok').addEventListener('click',function(){opts.onOk(root);});
+  if(opts.after)opts.after(root);
+  var first=root.querySelector('input,select,textarea');if(first)setTimeout(function(){first.focus();},60);
+  return root;
+}
+function closeModal(){document.getElementById('modal-root').innerHTML='';}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal();});
+
+function tzOptions(sel){
+  return TZS.map(function(t){return '<option value="'+t[0]+'"'+(Number(sel)===t[0]?' selected':'')+'>'+t[1]+'</option>';}).join('');
+}
+function curOptions(sel){
+  return CURS.map(function(c){return '<option'+(c===sel?' selected':'')+'>'+c+'</option>';}).join('');
+}
+
+function openCustomerModal(id){
+  var c=id?cust(id):null;
+  var logs=(c&&c.logs&&c.logs.length)?c.logs.slice().reverse().map(function(l){
+    return '<div class="logitem"><time>'+esc(l.d)+'</time><div>'+esc(l.x)+'</div></div>';
+  }).join(''):'<div class="tiny">还没有跟进记录</div>';
+  modal({
+    title:c?'编辑客户 · '+c.company:'新建客户',
+    wide:true,
+    body:
+      '<div class="f2">'+
+        '<div class="field"><label>公司全称</label><input type="text" id="f-company" value="'+esc(c?c.company:'')+'" placeholder="Northline Supply Co."></div>'+
+        '<div class="field"><label>联系人</label><input type="text" id="f-name" value="'+esc(c?c.name:'')+'" placeholder="Sarah Whitfield"></div>'+
+      '</div>'+
+      '<div class="f3">'+
+        '<div class="field"><label>国家</label><input type="text" id="f-country" value="'+esc(c?c.country:'')+'" placeholder="USA"></div>'+
+        '<div class="field"><label>城市</label><input type="text" id="f-city" value="'+esc(c?c.city:'')+'" placeholder="Chicago"></div>'+
+        '<div class="field"><label>时区</label><select id="f-tz">'+tzOptions(c?c.tz:-5)+'</select></div>'+
+      '</div>'+
+      '<div class="f2">'+
+        '<div class="field"><label>邮箱</label><input type="email" id="f-email" value="'+esc(c?c.email:'')+'" placeholder="name@company.com"></div>'+
+        '<div class="field"><label>阶段</label><select id="f-stage">'+STAGES.map(function(s){return '<option'+(c&&c.stage===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>'+
+      '</div>'+
+      '<div class="f2">'+
+        '<div class="field"><label>下次跟进日</label><input type="date" id="f-next" value="'+esc(c?c.next||'':addDays(todayStr(),7))+'"></div>'+
+        '<div class="field"><label>归属人</label><select id="f-owner">'+S.owners.map(function(o){return '<option'+(c?c.owner===o:o===S.owner?' selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select></div>'+
+      '</div>'+
+      '<div class="field"><label>需求与备注</label><textarea id="f-notes" rows="3" placeholder="采购品类、目标价、数量、认证要求、竞品信息…">'+esc(c?c.notes:'')+'</textarea></div>'+
+      '<div class="hr"></div><div class="sec-t">跟进记录</div>'+logs,
+    after:function(root){
+      var sel=root.querySelector('#f-stage');
+      sel.addEventListener('change',function(){
+        var nx=root.querySelector('#f-next');
+        if(sel.value==='已成交'||sel.value==='已流失')nx.value=addDays(todayStr(),14);
+      });
+    },
+    onOk:function(root){
+      var company=root.querySelector('#f-company').value.trim();
+      var name=root.querySelector('#f-name').value.trim();
+      if(!company&&!name)return toast('公司或联系人至少填一个');
+      var data={
+        company:company||name,name:name,country:root.querySelector('#f-country').value.trim(),
+        city:root.querySelector('#f-city').value.trim(),tz:Number(root.querySelector('#f-tz').value),
+        email:root.querySelector('#f-email').value.trim(),stage:root.querySelector('#f-stage').value,
+        next:root.querySelector('#f-next').value,owner:root.querySelector('#f-owner').value,
+        notes:root.querySelector('#f-notes').value.trim()
+      };
+      if(c){Object.assign(c,data);toast('客户已更新');}
+      else{S.customers.push(Object.assign({id:uid(),logs:[]},data));toast('客户已建档');}
+      save();closeModal();render();
+    }
+  });
+}
+
+function openFollowModal(id){
+  var c=cust(id);if(!c)return;
+  modal({
+    title:'记录跟进 · '+c.company,
+    body:
+      '<div class="tiny" style="margin-bottom:10px">'+esc(c.company)+' · '+esc(c.name)+' · '+esc(c.country)+' 当地 '+localClock(c.tz)+' · 建议北京时间 '+bestSendBJ(c.tz)+' 发送</div>'+
+      '<div class="field"><label>本次沟通内容</label><textarea id="f-log" rows="4" placeholder="例如：已发送 CE 证书与工厂视频，客户确认技术参数，要求下周给最终价。"></textarea></div>'+
+      '<div class="f2">'+
+        '<div class="field"><label>跟进日期</label><input type="date" id="f-date" value="'+todayStr()+'"></div>'+
+        '<div class="field"><label>下次跟进日</label><input type="date" id="f-next2" value="'+addDays(todayStr(),7)+'"></div>'+
+      '</div>'+
+      '<div class="field"><label>同时更新阶段</label><select id="f-stage2">'+STAGES.map(function(s){return '<option'+(c.stage===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>',
+    okText:'保存跟进',
+    onOk:function(root){
+      var txt=root.querySelector('#f-log').value.trim();
+      if(!txt)return toast('请填写沟通内容');
+      if(!c.logs)c.logs=[];
+      c.logs.push({d:root.querySelector('#f-date').value,x:txt});
+      c.next=root.querySelector('#f-next2').value||addDays(todayStr(),7);
+      c.stage=root.querySelector('#f-stage2').value;
+      save();closeModal();render();toast('已记录，下次跟进 '+c.next);
+    }
+  });
+}
+
+function openPIModal(id){
+  var p=id?S.pis.find(function(x){return x.id===id;}):null;
+  var items=(p&&p.items&&p.items.length)?p.items:[{d:'',q:1,u:0}];
+  var itemRows=items.map(function(it){
+    return '<div class="item-row"><input class="i-d" placeholder="品名 / 规格" value="'+esc(it.d)+'"><input class="i-q" type="number" step="1" placeholder="数量" value="'+it.q+'"><input class="i-u" type="number" step="0.01" placeholder="单价" value="'+it.u+'"><button class="del" type="button">删</button></div>';
+  }).join('');
+  modal({
+    title:p?'编辑 PI · '+p.no:'新建 PI',
+    wide:true,
+    body:
+      '<div class="f2">'+
+        '<div class="field"><label>客户</label><select id="f-cust">'+S.customers.map(function(c){return '<option value="'+c.id+'"'+(p&&p.custId===c.id?' selected':'')+'>'+esc(c.company)+' · '+esc(c.country)+'</option>';}).join('')+'</select></div>'+
+        '<div class="field"><label>PI 号</label><input type="text" id="f-no" value="'+esc(p?p.no:'PI-'+todayStr().replace(/-/g,'')+'-'+pad(S.pis.length+1))+ '"></div>'+
+      '</div>'+
+      '<div class="f3">'+
+        '<div class="field"><label>日期</label><input type="date" id="f-pdate" value="'+esc(p?p.date:todayStr())+'"></div>'+
+        '<div class="field"><label>币种</label><select id="f-pcur">'+curOptions(p?p.cur:'USD')+'</select></div>'+
+        '<div class="field"><label>贸易术语</label><select id="f-inco">'+INCO.map(function(x){return '<option'+(p&&p.incoterm===x?' selected':'')+'>'+x+'</option>';}).join('')+'</select></div>'+
+      '</div>'+
+      '<div class="f3">'+
+        '<div class="field"><label>定金比例 %</label><input type="number" id="f-dep" value="'+(p?p.deposit:30)+'" step="5"></div>'+
+        '<div class="field"><label>交期</label><input type="date" id="f-ship" value="'+esc(p?p.ship||'':addDays(todayStr(),25))+'"></div>'+
+        '<div class="field"><label>订单状态</label><select id="f-order">'+ORDERS.map(function(x){return '<option'+(p&&p.order===x?' selected':'')+'>'+x+'</option>';}).join('')+'</select></div>'+
+      '</div>'+
+      '<div class="hr"></div><div class="sec-t">明细</div>'+
+      '<div class="item-row item-head"><span>品名 / 规格</span><span>数量</span><span>单价</span><span></span></div>'+
+      '<div id="pi-items">'+itemRows+'</div>'+
+      '<button class="btn ghost sm" id="add-item" type="button">+ 增加一行</button>'+
+      '<div class="tot">合计 <b id="pi-total">0.00</b><span id="pi-cur-lb">USD</span></div>'+
+      '<div class="field" style="margin-top:10px"><label>备注（包装 / 唛头 / 单据要求）</label><input type="text" id="f-pnotes" value="'+esc(p?p.notes:'')+'"></div>',
+    after:function(root){
+      var box=root.querySelector('#pi-items');
+      function recalc(){
+        var cur=root.querySelector('#f-pcur').value,sum=0;
+        box.querySelectorAll('.item-row').forEach(function(r){
+          sum+=(Number(r.querySelector('.i-q').value)||0)*(Number(r.querySelector('.i-u').value)||0);
+        });
+        root.querySelector('#pi-total').textContent=money(sum,cur);
+        root.querySelector('#pi-cur-lb').textContent=cur;
+      }
+      box.addEventListener('input',recalc);
+      box.addEventListener('click',function(e){
+        if(e.target.classList.contains('del')){
+          if(box.querySelectorAll('.item-row').length<=1)return toast('至少保留一行');
+          e.target.closest('.item-row').remove();recalc();
+        }
+      });
+      root.querySelector('#add-item').addEventListener('click',function(){
+        var d=document.createElement('div');
+        d.className='item-row';
+        d.innerHTML='<input class="i-d" placeholder="品名 / 规格"><input class="i-q" type="number" step="1" placeholder="数量" value="1"><input class="i-u" type="number" step="0.01" placeholder="单价"><button class="del" type="button">删</button>';
+        box.appendChild(d);recalc();
+      });
+      root.querySelector('#f-pcur').addEventListener('change',recalc);
+      recalc();
+    },
+    onOk:function(root){
+      if(!S.customers.length)return toast('请先建立客户');
+      var items=[];
+      root.querySelectorAll('#pi-items .item-row').forEach(function(r){
+        var d=r.querySelector('.i-d').value.trim(),q=Number(r.querySelector('.i-q').value)||0,u=Number(r.querySelector('.i-u').value)||0;
+        if(d||q||u)items.push({d:d||'未命名',q:q,u:u});
+      });
+      if(!items.length)return toast('至少填写一行明细');
+      var data={
+        no:root.querySelector('#f-no').value.trim(),custId:root.querySelector('#f-cust').value,
+        date:root.querySelector('#f-pdate').value,cur:root.querySelector('#f-pcur').value,
+        incoterm:root.querySelector('#f-inco').value,deposit:Number(root.querySelector('#f-dep').value)||0,
+        ship:root.querySelector('#f-ship').value,order:root.querySelector('#f-order').value,
+        notes:root.querySelector('#f-pnotes').value.trim(),items:items
+      };
+      if(p){Object.assign(p,data);toast('PI 已更新');}
+      else{S.pis.push(Object.assign({id:uid(),receipts:[],owner:S.owner},data));toast('PI 已创建');}
+      save();closeModal();render();
+    }
+  });
+}
+
+function openReceiptModal(id){
+  var p=S.pis.find(function(x){return x.id===id;});if(!p)return;
+  var left=piTotal(p)-piPaid(p);
+  modal({
+    title:'登记收款 · '+p.no,
+    body:
+      '<div class="note" style="margin-bottom:12px">合同金额 <b>'+money(piTotal(p),p.cur)+'</b> · 已收 <b>'+money(piPaid(p),p.cur)+'</b> · 未收 <b>'+money(left,p.cur)+'</b>（定金比例 '+p.deposit+'%）'+(left<=0.005?'<br><b style="color:var(--dan)">该 PI 已付清</b>，继续登记将记为溢收（客户多付，需与财务核对）。':'')+'</div>'+
+      '<div class="f2">'+
+        '<div class="field"><label>本次收款金额（'+p.cur+'）</label><input type="number" id="f-amt" step="0.01" value="'+(Math.max(0,Math.round(left*100)/100))+'"></div>'+
+        '<div class="field"><label>到账日期</label><input type="date" id="f-rdate" value="'+todayStr()+'"></div>'+
+      '</div>'+
+      '<div class="tiny">快捷：<button class="btn sm" type="button" id="fill-dep">填定金 '+(p.deposit||0)+'%</button> <button class="btn sm" type="button" id="fill-rest">填剩余尾款</button></div>',
+    okText:'确认到账',
+    after:function(root){
+      root.querySelector('#fill-dep').addEventListener('click',function(){root.querySelector('#f-amt').value=Math.round(piTotal(p)*(p.deposit||0)/100*100)/100;});
+      root.querySelector('#fill-rest').addEventListener('click',function(){root.querySelector('#f-amt').value=Math.round(left*100)/100;});
+    },
+    onOk:function(root){
+      var amt=Number(root.querySelector('#f-amt').value);
+      if(!(amt>0))return toast('收款金额需大于 0');
+      if(!p.receipts)p.receipts=[];
+      p.receipts.push({d:root.querySelector('#f-rdate').value,a:amt});
+      var st=payStatus(p);
+      var over=piPaid(p)-piTotal(p);
+      if(st==='已付清'&&p.order!=='已完成')p.order='待发货';
+      save();closeModal();render();
+      toast(over>0.005?('已登记 '+money(amt,p.cur)+' · 注意：累计溢收 '+money(over,p.cur)):('已登记 '+money(amt,p.cur)+' · 当前「'+st+'」'));
+    }
+  });
+}
+
+renderOwnerSel();
+var initR=location.hash.slice(1);
+route=META[initR]?initR:'dash';
+render();
+})();
+</script>
+</body>
+</html>
