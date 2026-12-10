@@ -20,13 +20,27 @@ const showSave = ref(false);
 const draft = ref(null);
 const editing = ref(null);
 const sheetQuote = ref(null);
+const kw = ref('');
+const custFilter = ref('');
 
 const custName = (id) => {
   const c = store.state.customers.find((x) => x.id === id);
   return c?.name || c?.company || '—';
 };
 const custCountry = (id) => countryLabel(store.state.customers.find((c) => c.id === id)?.country);
-const sortedQuotes = computed(() => store.state.quotes.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))));
+/** 关键词同时匹配单号 / 客户名 / 公司 / 产品 / 国家，客户下拉为精确筛选 */
+const filteredQuotes = computed(() => {
+  const k = kw.value.trim().toLowerCase();
+  return store.state.quotes.filter((q) => {
+    if (custFilter.value && q.custId !== custFilter.value) return false;
+    if (!k) return true;
+    const c = store.state.customers.find((x) => x.id === q.custId);
+    const text = [q.no, custName(q.custId), c?.company, c?.country, q.product,
+      (q.items || []).map((i) => i.d).join(' '), q.notes].filter(Boolean).join(' ').toLowerCase();
+    return text.includes(k);
+  });
+});
+const sortedQuotes = computed(() => filteredQuotes.value.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))));
 const { page, pageSize, total, paged, range } = usePager(sortedQuotes);
 const narrow = useNarrow(900);
 
@@ -73,6 +87,14 @@ async function removeQuote(q) {
     <div class="grid g2" style="margin-bottom:12px">
       <PriceCalculator @save="openSave" />
       <RateTable />
+    </div>
+
+    <div class="toolbar">
+      <el-input v-model="kw" placeholder="搜索单号 / 客户 / 产品 / 国家" clearable style="width:260px" />
+      <el-select v-model="custFilter" placeholder="全部客户" clearable style="width:170px">
+        <el-option v-for="c in store.state.customers" :key="c.id" :label="c.name || c.company" :value="c.id" />
+      </el-select>
+      <span class="tiny">筛选后 {{ total }} 条</span>
     </div>
 
     <div class="card">
@@ -125,7 +147,10 @@ async function removeQuote(q) {
           </el-table-column>
 
           <template #empty>
-            <div class="empty"><b>还没有报价记录</b>用左侧折算器算出报价后点「留档这条报价」</div>
+            <div class="empty">
+              <template v-if="kw || custFilter"><b>没有匹配的报价</b>换个关键词或清空筛选条件试试</template>
+              <template v-else><b>还没有报价记录</b>用左侧折算器算出报价后点「留档这条报价」</template>
+            </div>
           </template>
         </el-table>
       </div>

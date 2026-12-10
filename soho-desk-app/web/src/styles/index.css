@@ -368,7 +368,6 @@ tbody tr:last-child td{border-bottom:0}
 .side.collapsed .brand-txt{display:none}
 .side.collapsed .nav-item{justify-content:center;gap:0;padding:10px 0;position:relative}
 .side.collapsed .nav-item .lbl{display:none}
-.side.collapsed .nav-item .ic{font-size:15px}
 .side.collapsed .nav-item .pill-count{position:absolute;top:2px;right:3px;padding:0 4px;font-size:9px;line-height:14px}
 .side.collapsed .foot{display:none}
 .side.collapsed .side-bottom{margin-top:auto;border-top:0;padding-top:0}
@@ -538,7 +537,7 @@ kbd,.kbd{
   .search-dlg{max-height:calc(100vh - var(--search-top) - var(--search-bottom))}
 }
 .search-hd{display:flex;align-items:center;gap:9px;padding:11px 14px;border-bottom:1px solid var(--bd2);flex:0 0 auto}
-.search-ic{font-size:13px;color:var(--mut);line-height:1;opacity:.8}
+.search-ic{font-size:16px;color:var(--mut);line-height:1;opacity:.8}
 .search-input{
   flex:1;min-width:0;border:0 !important;background:transparent !important;outline:none;
   font-size:14px;padding:0 !important;box-shadow:none !important;
