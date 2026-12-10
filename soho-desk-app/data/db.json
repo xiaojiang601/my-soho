@@ -1078,7 +1078,7 @@
           "label": "DeepSeek",
           "baseUrl": "https://api.deepseek.com/v1",
           "model": "deepseek-chat",
-          "apiKey": "sk-e509d982a83c40828d621c6567344ac7",
+          "apiKey": "",
           "enabled": true
         },
         {
@@ -1086,7 +1086,7 @@
           "label": "GLM（OpenRouter）",
           "baseUrl": "https://openrouter.ai/api/v1",
           "model": "z-ai/glm-4.7-flash",
-          "apiKey": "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",
+          "apiKey": "",
           "enabled": true
         }
       ],
