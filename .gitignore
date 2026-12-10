@@ -7,7 +7,7 @@ dist/
 .vite/
 
 # 运行时数据（数据库、用户上传的 logo、缓存等）
-data/
+# data/
 
 # 环境变量与密钥
 .env
