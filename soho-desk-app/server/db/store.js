@@ -19,7 +19,7 @@ const DB_FILE = path.join(DATA_DIR, 'db.sqlite');
 const LEGACY_FILE = path.join(DATA_DIR, 'db.json');
 
 /** 文档里按集合存放的键：这些会被同步到 entities 表 */
-const COLLECTIONS = ['customers', 'pis', 'quotes', 'conversations', 'messages', 'tasks', 'attachments'];
+const COLLECTIONS = ['customers', 'pis', 'quotes', 'conversations', 'messages', 'tasks', 'attachments', 'media'];
 
 /** 保留的修订版本数（超出后删最旧的） */
 const KEEP_REVISIONS = 50;

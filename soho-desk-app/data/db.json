@@ -1,0 +1,1148 @@
+{
+  "version": 2,
+  "createdAt": "2026-12-10T02:57:28.795Z",
+  "owner": "我",
+  "owners": [
+    "我"
+  ],
+  "rates": {
+    "CNY": 1,
+    "USD": 7.2,
+    "EUR": 7.85,
+    "GBP": 9.18,
+    "JPY": 0.048,
+    "AUD": 4.72,
+    "CAD": 5.26,
+    "HKD": 0.92
+  },
+  "customers": [
+    {
+      "id": "c1",
+      "name": "Michael Braun",
+      "company": "Braun Industrie GmbH",
+      "country": "Germany",
+      "city": "Hamburg",
+      "tz": 1,
+      "email": "m.braun@braun-industrie.de",
+      "phone": "+49 40 8823 1174",
+      "stage": "跟进中",
+      "next": "2026-12-12",
+      "owner": "我",
+      "notes": "询 200 台液压泵 HP-200，等 CE 证书扫描件；对交期敏感，要求 30 天内发货。",
+      "logs": [
+        {
+          "d": "2026-12-01",
+          "x": "发送 HP-200 报价单 FOB Shanghai USD 186/pc，MOQ 200。",
+          "id": "lg_5f8118886e",
+          "at": "2026-12-01T09:00:00.000Z",
+          "type": "note"
+        },
+        {
+          "d": "2026-12-07",
+          "x": "客户索要 CE 证书与工厂视频，已回复明日提供。",
+          "id": "lg_53f504d88d",
+          "at": "2026-12-07T09:00:00.000Z",
+          "type": "note"
+        }
+      ],
+      "createdAt": "2026-11-28T02:57:28.788Z"
+    },
+    {
+      "id": "c2",
+      "name": "Sarah Whitfield",
+      "company": "Northline Supply Co.",
+      "country": "USA",
+      "city": "Chicago",
+      "tz": -6,
+      "email": "s.whitfield@northlinesupply.com",
+      "phone": "+1 312 555 0148",
+      "stage": "意向",
+      "next": "2026-12-10",
+      "owner": "我",
+      "notes": "亚马逊卖家，先要 50 台试单，若好卖年内追加 500 台。价格敏感。",
+      "logs": [
+        {
+          "d": "2026-12-08",
+          "x": "询价 50 台，问 FOB 价与到芝加哥海运时效。",
+          "id": "lg_7e25ff52f6",
+          "at": "2026-12-08T09:00:00.000Z",
+          "type": "note"
+        }
+      ],
+      "createdAt": "2026-12-05T02:57:28.788Z"
+    },
+    {
+      "id": "c3",
+      "name": "Rajesh Menon",
+      "company": "Kavin Traders",
+      "country": "India",
+      "city": "Mumbai",
+      "tz": 5.5,
+      "email": "rajesh@kavintraders.in",
+      "phone": "+91 98200 44117",
+      "stage": "已成交",
+      "next": "2026-12-15",
+      "owner": "同事 A",
+      "notes": "老客户，年采购 3-4 柜；付款准时，偏好 T/T 30% 定金。",
+      "logs": [
+        {
+          "d": "2026-12-09",
+          "x": "PI-20261208-03 已签回，定金 30% 到账。",
+          "id": "lg_fd16f4bce4",
+          "at": "2026-12-09T09:00:00.000Z",
+          "type": "note"
+        }
+      ],
+      "createdAt": "2026-09-11T02:57:28.788Z"
+    },
+    {
+      "id": "c4",
+      "name": "Lucas Almeida",
+      "company": "Almeida Comercial",
+      "country": "Brazil",
+      "city": "Sao Paulo",
+      "tz": -3,
+      "email": "lucas@almeida.com.br",
+      "phone": "+55 11 91234 7788",
+      "stage": "跟进中",
+      "next": "2026-12-17",
+      "owner": "同事 A",
+      "notes": "要 60 台，卡在价格，目标价 USD 175；另关心巴西进口关税与 DDP 可能。",
+      "logs": [
+        {
+          "d": "2026-11-28",
+          "x": "第一次还价至 USD 178，未接受。",
+          "id": "lg_b69f639951",
+          "at": "2026-11-28T09:00:00.000Z",
+          "type": "note"
+        },
+        {
+          "d": "2026-12-10",
+          "x": "企微",
+          "id": "lg_56eba95621",
+          "at": "2026-12-10T09:00:00.000Z",
+          "type": "note"
+        }
+      ],
+      "createdAt": "2026-11-10T02:57:28.788Z"
+    },
+    {
+      "id": "c5",
+      "name": "Emma Clarke",
+      "company": "Clarke Tools Ltd",
+      "country": "UK",
+      "city": "Manchester",
+      "tz": 0,
+      "email": "emma@clarketools.co.uk",
+      "phone": "+44 161 224 8890",
+      "stage": "已成交",
+      "next": "2026-12-19",
+      "owner": "我",
+      "notes": "返单客户，每年 Q1 与 Q4 各一单；要求中性包装，不要品牌 LOGO。",
+      "logs": [
+        {
+          "d": "2026-11-20",
+          "x": "400 台已出运，提单已电放，客户确认收货。",
+          "id": "lg_9ac91088e7",
+          "at": "2026-11-20T09:00:00.000Z",
+          "type": "note"
+        }
+      ],
+      "createdAt": "2026-05-24T02:57:28.788Z"
+    },
+    {
+      "id": "c6",
+      "name": "Ahmed Al-Farsi",
+      "company": "Gulf Machinery LLC",
+      "country": "UAE",
+      "city": "Dubai",
+      "tz": 4,
+      "email": "ahmed@gulfmachinery.ae",
+      "phone": "+971 50 447 2298",
+      "stage": "意向",
+      "next": "2026-12-14",
+      "owner": "我",
+      "notes": "展会名片，做工程机械配件分销，要求先寄样机测试。",
+      "logs": [],
+      "createdAt": "2026-12-07T02:57:28.788Z"
+    }
+  ],
+  "pis": [
+    {
+      "id": "p1",
+      "no": "PI-20261203-01",
+      "custId": "c2",
+      "date": "2026-12-03",
+      "cur": "USD",
+      "incoterm": "FOB",
+      "deposit": 30,
+      "order": "已完成",
+      "ship": "2026-12-28",
+      "owner": "我",
+      "notes": "首单 50 台，中性彩箱，贴客户唛头。",
+      "items": [
+        {
+          "d": "Hydraulic pump HP-200",
+          "q": 50,
+          "u": 186
+        }
+      ],
+      "receipts": [
+        {
+          "d": "2026-12-05",
+          "a": 2790
+        },
+        {
+          "d": "2026-12-10",
+          "a": 6510
+        }
+      ],
+      "lang": ""
+    },
+    {
+      "id": "p2",
+      "no": "PI-20261118-02",
+      "custId": "c5",
+      "date": "2026-11-18",
+      "cur": "CNY",
+      "incoterm": "FOB",
+      "deposit": 30,
+      "order": "已完成",
+      "ship": "2026-12-01",
+      "owner": "我",
+      "notes": "返单，中性包装。",
+      "items": [
+        {
+          "d": "Hydraulic pump HP-200",
+          "q": 400,
+          "u": 172
+        }
+      ],
+      "receipts": [
+        {
+          "d": "2026-11-20",
+          "a": 20640
+        },
+        {
+          "d": "2026-12-02",
+          "a": 48160
+        },
+        {
+          "d": "2026-12-10",
+          "a": 20640
+        }
+      ],
+      "lang": ""
+    },
+    {
+      "id": "p3",
+      "no": "PI-20261208-03",
+      "custId": "c3",
+      "date": "2026-12-08",
+      "cur": "USD",
+      "incoterm": "CIF",
+      "deposit": 30,
+      "order": "已完成",
+      "ship": "2026-12-10",
+      "owner": "同事 A",
+      "notes": "CIF Nhava Sheva，订舱已完成，等尾款结清放单。",
+      "items": [
+        {
+          "d": "Hydraulic pump HP-200",
+          "q": 120,
+          "u": 179
+        }
+      ],
+      "receipts": [
+        {
+          "d": "2026-12-09",
+          "a": 6444
+        },
+        {
+          "d": "2026-12-10",
+          "a": 15036
+        }
+      ],
+      "lang": ""
+    },
+    {
+      "id": "p4",
+      "no": "PI-20261110-04",
+      "custId": "c4",
+      "date": "2026-11-10",
+      "cur": "CNY",
+      "incoterm": "FOB",
+      "deposit": 30,
+      "order": "待发货",
+      "ship": "2026-12-08",
+      "owner": "同事 A",
+      "notes": "客户未回签，交期已过，需重新确认排产。",
+      "items": [
+        {
+          "d": "Hydraulic pump HP-200",
+          "q": 60,
+          "u": 188
+        }
+      ],
+      "receipts": [
+        {
+          "d": "2026-12-10",
+          "a": 3384
+        },
+        {
+          "d": "2026-12-10",
+          "a": 4512
+        }
+      ],
+      "lang": ""
+    }
+  ],
+  "quotes": [
+    {
+      "id": "q1",
+      "custId": "c1",
+      "product": "Hydraulic pump HP-200",
+      "cur": "USD",
+      "price": 186,
+      "qty": 200,
+      "cnyBase": 1280,
+      "rate": 7.23,
+      "date": "2026-12-01",
+      "valid": 30,
+      "owner": "我",
+      "items": [
+        {
+          "d": "Hydraulic pump HP-200",
+          "q": 200,
+          "u": 186
+        }
+      ],
+      "no": "QT-20261201-01",
+      "lang": "",
+      "incoterm": "FOB"
+    },
+    {
+      "id": "q2",
+      "custId": "c4",
+      "product": "Hydraulic pump HP-200",
+      "cur": "USD",
+      "price": 178,
+      "qty": 60,
+      "cnyBase": 1240,
+      "rate": 7.23,
+      "date": "2026-11-28",
+      "valid": 15,
+      "owner": "同事 A",
+      "items": [
+        {
+          "d": "Hydraulic pump HP-200",
+          "q": 60,
+          "u": 178
+        }
+      ],
+      "no": "QT-20261128-02",
+      "lang": "",
+      "incoterm": "FOB"
+    },
+    {
+      "id": "q_5e933190ed",
+      "custId": "c1",
+      "product": "Hydraulic pump HP-200",
+      "cur": "USD",
+      "price": 180.65,
+      "qty": 200,
+      "cnyBase": 1280,
+      "rate": 7.23,
+      "date": "2026-12-10",
+      "valid": 15,
+      "owner": "我",
+      "items": [
+        {
+          "d": "Hydraulic pump HP-200",
+          "q": 200,
+          "u": 180.65
+        }
+      ],
+      "no": "QT-20261210-03",
+      "lang": "",
+      "incoterm": "FOB"
+    },
+    {
+      "id": "q_f6ce83116c",
+      "custId": "c1",
+      "product": "Hydraulic pump HP-200",
+      "cur": "USD",
+      "price": 207.75,
+      "qty": 200,
+      "cnyBase": 1280,
+      "rate": 7.23,
+      "date": "2026-12-10",
+      "valid": 15,
+      "owner": "我",
+      "items": [
+        {
+          "d": "Hydraulic pump HP-200",
+          "q": 200,
+          "u": 207.75
+        }
+      ],
+      "no": "QT-20261210-04",
+      "lang": "",
+      "incoterm": "FOB"
+    },
+    {
+      "id": "q_9b5ab30783",
+      "custId": "c1",
+      "product": "Hydraulic pump HP-200",
+      "cur": "USD",
+      "price": 181.41,
+      "qty": 200,
+      "cnyBase": 1280,
+      "rate": 7.2,
+      "date": "2026-12-10",
+      "valid": 15,
+      "owner": "我",
+      "items": [
+        {
+          "d": "Hydraulic pump HP-200",
+          "q": 200,
+          "u": 181.41
+        }
+      ],
+      "no": "QT-20261210-05",
+      "lang": "",
+      "incoterm": "FOB"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "cv1",
+      "channel": "whatsapp",
+      "externalId": "4915112345678",
+      "name": "Michael Braun",
+      "company": "Braun Industrie GmbH",
+      "customerId": "c1",
+      "unread": 0,
+      "lastAt": "2026-12-10T04:53:50.273Z",
+      "demo": true,
+      "lang": "en"
+    },
+    {
+      "id": "cv2",
+      "channel": "messenger",
+      "externalId": "psid_6211447790",
+      "name": "Sarah Whitfield",
+      "company": "Braun Industrie GmbH",
+      "customerId": "c1",
+      "unread": 0,
+      "lastAt": "2026-12-10T07:05:18.996Z",
+      "demo": true,
+      "lang": "en"
+    },
+    {
+      "id": "cv3",
+      "channel": "whatsapp",
+      "externalId": "919820044117",
+      "name": "Rajesh Menon",
+      "company": "Kavin Traders",
+      "customerId": "c3",
+      "unread": 0,
+      "lastAt": "2026-12-09T00:57:28.788Z",
+      "demo": true,
+      "lang": "en"
+    },
+    {
+      "id": "cv_8040f6fc3f",
+      "channel": "whatsapp",
+      "externalId": "491709998887",
+      "name": "Klaus Weber",
+      "company": "",
+      "customerId": "",
+      "unread": 0,
+      "lastAt": "2026-12-10T03:52:55.757Z",
+      "demo": false,
+      "lang": "de"
+    },
+    {
+      "id": "cv_1df8c222a5",
+      "channel": "whatsapp",
+      "externalId": "5511987654321",
+      "name": "João Almeida",
+      "company": "Almeida Comercial",
+      "customerId": "c4",
+      "unread": 0,
+      "lastAt": "2026-12-10T06:18:03.369Z",
+      "demo": false,
+      "lang": "pt"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "convId": "cv1",
+      "dir": "in",
+      "text": "Hello, we received the PI. Our technical team is checking the CE certificate you sent. Could you also confirm the packing dimensions? We need to calculate the warehouse space.",
+      "lang": "en",
+      "ts": "2026-12-10T00:57:28.788Z",
+      "status": "received",
+      "channelMsgId": "wamid.demo1",
+      "translation": {
+        "text": "你好，我们收到了PI。我们的技术团队正在检查你发来的CE证书。能否也确认一下包装尺寸？我们需要计算仓库空间。",
+        "provider": "llm:DeepSeek",
+        "mocked": false,
+        "target": "zh",
+        "detected": "en",
+        "detectedLabel": "English",
+        "ts": "2026-12-10T03:09:53.948Z"
+      }
+    },
+    {
+      "id": "m2",
+      "convId": "cv1",
+      "dir": "out",
+      "text": "您好，CE 证书是我们自行送检的，编号可以在欧盟数据库核对。包装尺寸是 62×48×39 cm，每箱 1 台，毛重 41 kg。",
+      "lang": "zh",
+      "ts": "2026-12-10T01:17:28.788Z",
+      "status": "sent",
+      "channelMsgId": "wamid.demo2",
+      "translation": {
+        "text": "The CE certificate was submitted for testing by ourselves; the number can be verified in the EU database. Packing size is 62×48×39 cm, 1 unit per carton, gross weight 41 kg.",
+        "provider": "demo",
+        "mocked": false,
+        "target": "en",
+        "ts": "2026-12-10T01:17:28.788Z"
+      }
+    },
+    {
+      "id": "m3",
+      "convId": "cv1",
+      "dir": "in",
+      "text": "Thanks. One more question: if we increase to 300 units, what is your best price and lead time?",
+      "lang": "en",
+      "ts": "2026-12-10T02:17:28.788Z",
+      "status": "received",
+      "channelMsgId": "wamid.demo3",
+      "translation": {
+        "text": "谢谢。还有一个问题：如果我们增加到 300 台，你们最好的价格和交期是多少？",
+        "provider": "demo",
+        "mocked": false,
+        "target": "zh",
+        "ts": "2026-12-10T02:19:28.788Z"
+      }
+    },
+    {
+      "id": "m4",
+      "convId": "cv1",
+      "dir": "in",
+      "text": "Also please send the test report in PDF, our QA manager needs it before Friday.",
+      "lang": "en",
+      "ts": "2026-12-10T02:33:28.788Z",
+      "status": "received",
+      "channelMsgId": "wamid.demo4",
+      "translation": {
+        "text": "另外请把测试报告以PDF格式发过来，我们的QA经理周五之前需要。",
+        "provider": "llm:DeepSeek",
+        "mocked": false,
+        "target": "zh",
+        "detected": "en",
+        "detectedLabel": "English",
+        "ts": "2026-12-10T03:09:52.936Z"
+      }
+    },
+    {
+      "id": "m5",
+      "convId": "cv2",
+      "dir": "in",
+      "text": "Hi! Saw your listing on Alibaba. Is the 50-unit price still valid? I'm ready to place the trial order this week.",
+      "lang": "en",
+      "ts": "2026-12-10T00:27:28.788Z",
+      "status": "received",
+      "channelMsgId": "mid.demo1",
+      "translation": {
+        "text": "你好！在阿里上看到你们的产品。50 台的价格还有效吗？我这周就可以下试单。",
+        "provider": "demo",
+        "mocked": false,
+        "target": "zh",
+        "ts": "2026-12-10T00:29:28.788Z"
+      }
+    },
+    {
+      "id": "m6",
+      "convId": "cv2",
+      "dir": "out",
+      "text": "Hi Sarah, yes — USD 186/pc FOB Shanghai for 50 units, valid 15 days. Lead time 25 days after deposit.",
+      "lang": "en",
+      "ts": "2026-12-10T00:47:28.788Z",
+      "status": "sent",
+      "channelMsgId": "mid.demo2",
+      "translation": {
+        "text": "Sarah 你好，是的——50 台 FOB 上海 USD 186/台，报价有效期 15 天。定金后 25 天交货。",
+        "provider": "demo",
+        "mocked": false,
+        "target": "zh",
+        "ts": "2026-12-10T00:47:28.788Z"
+      }
+    },
+    {
+      "id": "m7",
+      "convId": "cv2",
+      "dir": "in",
+      "text": "Great. Please send the PI so I can pay the deposit. Can you ship to Chicago?",
+      "lang": "en",
+      "ts": "2026-12-10T01:21:28.788Z",
+      "status": "received",
+      "channelMsgId": "mid.demo3",
+      "translation": {
+        "text": "太好了。请发送PI，以便我支付定金。你们能发货到芝加哥吗？",
+        "provider": "llm:DeepSeek",
+        "mocked": false,
+        "target": "zh",
+        "detected": "en",
+        "detectedLabel": "English",
+        "ts": "2026-12-10T03:09:53.409Z"
+      }
+    },
+    {
+      "id": "m8",
+      "convId": "cv3",
+      "dir": "out",
+      "text": "PI-20261208-03 已发出，请查收附件。定金到账后我们安排订舱。",
+      "lang": "zh",
+      "ts": "2026-12-08T23:57:28.788Z",
+      "status": "sent",
+      "channelMsgId": "wamid.demo5",
+      "translation": {
+        "text": "PI-20261208-03 has been sent, please check the attachment. We will arrange booking once the deposit arrives.",
+        "provider": "demo",
+        "mocked": false,
+        "target": "en",
+        "ts": "2026-12-08T23:57:28.788Z"
+      }
+    },
+    {
+      "id": "m9",
+      "convId": "cv3",
+      "dir": "in",
+      "text": "Deposit sent today, please confirm receipt. Also need the CIF Nhava Sheva rate.",
+      "lang": "en",
+      "ts": "2026-12-09T00:57:28.788Z",
+      "status": "received",
+      "channelMsgId": "wamid.demo6",
+      "translation": {
+        "text": "定金今天已汇出，请确认到账。另外需要 CIF 那瓦舍瓦的价格。",
+        "provider": "demo",
+        "mocked": false,
+        "target": "zh",
+        "ts": "2026-12-09T00:57:28.788Z"
+      }
+    },
+    {
+      "id": "m_b9592fc1b9",
+      "convId": "cv1",
+      "dir": "out",
+      "text": "你好",
+      "lang": "zh",
+      "ts": "2026-12-10T03:39:46.636Z",
+      "status": "draft",
+      "channelMsgId": "",
+      "error": "WhatsApp 未配置：缺少 phoneNumberId 或 accessToken",
+      "translation": null,
+      "owner": "我"
+    },
+    {
+      "id": "m_580b505b35",
+      "convId": "cv1",
+      "dir": "out",
+      "text": "你好",
+      "lang": "zh",
+      "ts": "2026-12-10T03:40:03.767Z",
+      "status": "draft",
+      "channelMsgId": "",
+      "error": "WhatsApp 未配置：缺少 phoneNumberId 或 accessToken",
+      "translation": null,
+      "owner": "我"
+    },
+    {
+      "id": "m_97c96c4e20",
+      "convId": "cv_8040f6fc3f",
+      "dir": "in",
+      "text": "Guten Tag, wir interessieren uns für Ihre Bohrmaschine. Können Sie uns den Preis für 50 Stück nennen?",
+      "lang": "de",
+      "ts": "2026-12-10T03:49:31.582Z",
+      "status": "received",
+      "channelMsgId": "sim_3effd28041",
+      "translation": {
+        "text": "您好，我们对您的钻机感兴趣。能否告知我们50台的价格？",
+        "provider": "llm:DeepSeek",
+        "mocked": false,
+        "target": "zh",
+        "detected": "de",
+        "detectedLabel": "Deutsch",
+        "ts": "2026-12-10T03:49:32.112Z"
+      }
+    },
+    {
+      "id": "m_3ea09bf4a5",
+      "convId": "cv_8040f6fc3f",
+      "dir": "out",
+      "text": "您好 Klaus，50 台的 FOB 宁波价是每台 128 美元，含标准配件。您方便告诉我货发到哪个港口吗？",
+      "lang": "zh",
+      "ts": "2026-12-10T03:49:37.489Z",
+      "status": "draft",
+      "channelMsgId": "",
+      "error": "WhatsApp 未配置：缺少 phoneNumberId 或 accessToken",
+      "translation": {
+        "text": "Hallo Klaus, der FOB-Ningbo-Preis für 50 Stück beträgt 128 USD pro Stück, inklusive Standardzubehör. Können Sie mir bitte sagen, an welchen Hafen die Ware geliefert werden soll?",
+        "provider": "llm:DeepSeek",
+        "mocked": false,
+        "target": "de",
+        "detected": "zh",
+        "detectedLabel": "中文",
+        "ts": "2026-12-10T03:49:58.804Z"
+      },
+      "sentText": "Hallo Klaus, der FOB-Ningbo-Preis für 50 Stück beträgt 128 USD pro Stück, inklusive Standardzubehör. Können Sie mir bitte sagen, an welchen Hafen die Ware geliefert werden soll?",
+      "sendTarget": "de",
+      "owner": "我"
+    },
+    {
+      "id": "m_a5f5a3bdee",
+      "convId": "cv_8040f6fc3f",
+      "dir": "out",
+      "text": "我们也可以做 CIF，保险按发票金额 110% 投保。",
+      "lang": "zh",
+      "ts": "2026-12-10T03:49:43.021Z",
+      "status": "draft",
+      "channelMsgId": "",
+      "error": "WhatsApp 未配置：缺少 phoneNumberId 或 accessToken",
+      "translation": {
+        "text": "También podemos hacer CIF, con el seguro contratado por el 110% del valor de la factura.",
+        "provider": "llm:DeepSeek",
+        "mocked": false,
+        "target": "es",
+        "detected": "zh",
+        "detectedLabel": "中文",
+        "auto": true,
+        "ts": "2026-12-10T03:49:43.020Z"
+      },
+      "sentText": "También podemos hacer CIF, con el seguro contratado por el 110% del valor de la factura.",
+      "sendTarget": "es",
+      "owner": "我"
+    },
+    {
+      "id": "m_69cd229b5d",
+      "convId": "cv_8040f6fc3f",
+      "dir": "out",
+      "text": "我们也可以做 CIF，保险按发票金额 110% 投保。",
+      "lang": "zh",
+      "ts": "2026-12-10T03:49:43.066Z",
+      "status": "draft",
+      "channelMsgId": "",
+      "error": "WhatsApp 未配置：缺少 phoneNumberId 或 accessToken",
+      "translation": null,
+      "sentText": "",
+      "sendTarget": "",
+      "owner": "我"
+    },
+    {
+      "id": "m_2cab90b769",
+      "convId": "cv1",
+      "dir": "out",
+      "text": "收到定金，我们下周一安排生产，交期 35 天。",
+      "lang": "zh",
+      "ts": "2026-12-10T03:49:48.259Z",
+      "status": "draft",
+      "channelMsgId": "",
+      "error": "WhatsApp 未配置：缺少 phoneNumberId 或 accessToken",
+      "translation": {
+        "text": "Deposit received. We will arrange production next Monday, with a lead time of 35 days.",
+        "provider": "llm:DeepSeek",
+        "mocked": false,
+        "target": "en",
+        "detected": "zh",
+        "detectedLabel": "中文",
+        "ts": "2026-12-10T03:49:52.930Z"
+      },
+      "sentText": "Deposit received. We will arrange production next Monday, with a lead time of 35 days.",
+      "sendTarget": "en",
+      "owner": "我"
+    },
+    {
+      "id": "m_76697c6f9d",
+      "convId": "cv_8040f6fc3f",
+      "dir": "out",
+      "text": "这款机器我们每月能供 300 台，付款 30% 定金、70% 见提单副本。",
+      "lang": "zh",
+      "ts": "2026-12-10T03:52:55.757Z",
+      "status": "draft",
+      "channelMsgId": "",
+      "error": "WhatsApp 未配置：缺少 phoneNumberId 或 accessToken",
+      "translation": {
+        "text": "Deste modelo de máquina, podemos fornecer 300 unidades por mês, com pagamento de 30% de sinal e 70% contra cópia do conhecimento de embarque.",
+        "provider": "llm:DeepSeek",
+        "mocked": false,
+        "target": "pt",
+        "detected": "zh",
+        "detectedLabel": "中文",
+        "auto": true,
+        "ts": "2026-12-10T03:52:55.757Z"
+      },
+      "sentText": "Deste modelo de máquina, podemos fornecer 300 unidades por mês, com pagamento de 30% de sinal e 70% contra cópia do conhecimento de embarque.",
+      "sendTarget": "pt",
+      "owner": "我"
+    },
+    {
+      "id": "m_7c7efcb330",
+      "convId": "cv_1df8c222a5",
+      "dir": "in",
+      "text": "Boa tarde, gostaria de saber o preço de 100 unidades e o prazo de entrega para o porto de Santos.",
+      "lang": "pt",
+      "ts": "2026-12-10T03:55:04.774Z",
+      "status": "received",
+      "channelMsgId": "sim_c708a58ef1",
+      "translation": {
+        "text": "下午好，我想了解一下100件的价格以及到Santos港的交货期。",
+        "provider": "llm:DeepSeek",
+        "mocked": false,
+        "target": "zh",
+        "detected": "pt",
+        "detectedLabel": "Português",
+        "auto": true,
+        "ts": "2026-12-10T03:55:05.451Z"
+      }
+    },
+    {
+      "id": "m_a667d382b7",
+      "convId": "cv_1df8c222a5",
+      "dir": "out",
+      "text": "100 台可以做到每台 115 美元 FOB 宁波， Santos 港运费另计，交期 30 天。",
+      "lang": "zh",
+      "ts": "2026-12-10T03:55:11.890Z",
+      "status": "draft",
+      "channelMsgId": "",
+      "error": "WhatsApp 未配置：缺少 phoneNumberId 或 accessToken",
+      "translation": {
+        "text": "100 台 pode ser feito a 115 dólares por unidade FOB Ningbo, frete para o porto de Santos calculado à parte, prazo de entrega de 30 dias.",
+        "provider": "llm:DeepSeek",
+        "mocked": false,
+        "target": "pt",
+        "detected": "zh",
+        "detectedLabel": "中文",
+        "auto": true,
+        "ts": "2026-12-10T03:55:11.890Z"
+      },
+      "sentText": "100 台 pode ser feito a 115 dólares por unidade FOB Ningbo, frete para o porto de Santos calculado à parte, prazo de entrega de 30 dias.",
+      "sendTarget": "pt",
+      "owner": "我"
+    },
+    {
+      "id": "m_62c38fe7bb",
+      "convId": "cv1",
+      "dir": "out",
+      "text": "你好",
+      "lang": "zh",
+      "ts": "2026-12-10T04:53:50.273Z",
+      "status": "draft",
+      "channelMsgId": "",
+      "error": "WhatsApp 未配置：缺少 phoneNumberId 或 accessToken",
+      "translation": {
+        "text": "Hello",
+        "provider": "llm:DeepSeek",
+        "mocked": false,
+        "target": "en",
+        "detected": "zh",
+        "detectedLabel": "中文",
+        "auto": true,
+        "ts": "2026-12-10T04:53:50.273Z"
+      },
+      "sentText": "Hello",
+      "sendTarget": "en",
+      "owner": "我"
+    },
+    {
+      "id": "m_6b8f5f2e5a",
+      "convId": "cv_1df8c222a5",
+      "dir": "out",
+      "text": "您好，PI 已确认，定金到账后 30 天可发运到 Santos 港。",
+      "lang": "zh",
+      "ts": "2026-12-10T05:17:08.328Z",
+      "status": "draft",
+      "channelMsgId": "",
+      "error": "WhatsApp 未配置：缺少 phoneNumberId 或 accessToken",
+      "translation": {
+        "text": "Olá, a PI foi confirmada. O embarque para o porto de Santos pode ser feito em até 30 dias após a confirmação do recebimento do sinal.",
+        "provider": "llm:DeepSeek",
+        "mocked": false,
+        "target": "pt",
+        "detected": "zh",
+        "detectedLabel": "中文",
+        "auto": true,
+        "ts": "2026-12-10T05:17:08.327Z"
+      },
+      "sentText": "Olá, a PI foi confirmada. O embarque para o porto de Santos pode ser feito em até 30 dias após a confirmação do recebimento do sinal.",
+      "sendTarget": "pt",
+      "owner": "我"
+    },
+    {
+      "id": "m_c8aab8d22a",
+      "convId": "cv2",
+      "dir": "out",
+      "text": "你好",
+      "lang": "zh",
+      "ts": "2026-12-10T05:45:18.120Z",
+      "status": "draft",
+      "channelMsgId": "",
+      "error": "Messenger 未配置：缺少 pageId 或 pageAccessToken",
+      "translation": {
+        "text": "Hello",
+        "provider": "llm:DeepSeek",
+        "mocked": false,
+        "target": "en",
+        "detected": "zh",
+        "detectedLabel": "中文",
+        "auto": true,
+        "ts": "2026-12-10T05:45:18.120Z"
+      },
+      "sentText": "Hello",
+      "sendTarget": "en",
+      "owner": "我"
+    },
+    {
+      "id": "m_cef346cc0c",
+      "convId": "cv_1df8c222a5",
+      "dir": "out",
+      "text": "Hi Lucas, thanks for getting in touch with Ningbo Sunrise Machinery Co., Ltd.\n\nBefore I send any price list, I would rather understand your situation first, so whatever I offer actually fits your market.\n\nCould you tell me a little:\n1) What will you use the product for, and what working conditions does it have to handle?\n2) Roughly what quantity do you expect for a trial order, and over a full year?\n3) Is there anything your current supplier does not handle well — lead time, quality consistency, or documents?\n\nNo rush on pricing. Once I know the above I will put together a proposal that matches, and I am glad to answer anything you ask in the meantime.",
+      "lang": "en",
+      "ts": "2026-12-10T06:15:37.986Z",
+      "status": "draft",
+      "channelMsgId": "",
+      "error": "WhatsApp 未配置：缺少 phoneNumberId 或 accessToken",
+      "kind": "template",
+      "templateId": "intro_needs_discovery",
+      "templateName": "intro_needs_discovery",
+      "params": [
+        "Lucas",
+        "Ningbo Sunrise Machinery Co., Ltd"
+      ],
+      "translation": {
+        "text": "您好 Lucas，感谢您联系 Ningbo Sunrise Machinery Co., Ltd。\n\n在发报价单之前，我想先把您的情况了解清楚，这样给出的方案才真正贴合您的市场。\n\n方便的话，能否先告诉我几点：\n1）这款产品您主要用在什么场景，需要应对哪些工况？\n2）试单大概多少量，全年用量又是多少？\n3）目前的供应商在交期、品质稳定性或单证上，有没有让您不太顺手的地方？\n\n价格不着急。等这几点清楚了，我再出一份对得上的方案；这期间您有什么问题随时问我。",
+        "provider": "template",
+        "target": "zh",
+        "detected": "en",
+        "ts": "2026-12-10T06:15:37.986Z"
+      },
+      "owner": "我"
+    },
+    {
+      "id": "m_b4cfc5ad4a",
+      "convId": "cv_1df8c222a5",
+      "dir": "out",
+      "text": "Hi Lucas, just leaving this here in case it is useful.\n\nI kept thinking about 水电费水电费 — most buyers in your position end up stuck on the same two points: whether the unit holds up under continuous duty, and how fast spare parts arrive when something fails.\n\nIf it helps, I can send you the field data from two customers running the same duty cycle, plus our spare-parts lead time. No commitment needed.\n\nIs that worth a look, or is the timing just not right yet? Either answer is fine — I will follow your lead.",
+      "lang": "en",
+      "ts": "2026-12-10T06:18:03.369Z",
+      "status": "draft",
+      "channelMsgId": "",
+      "error": "WhatsApp 未配置：缺少 phoneNumberId 或 accessToken",
+      "kind": "template",
+      "templateId": "followup_no_reply",
+      "templateName": "followup_no_reply",
+      "params": [
+        "Lucas",
+        "水电费水电费"
+      ],
+      "translation": {
+        "text": "您好 Lucas，留一条信息在这儿，也许用得上。\n\n关于水电费水电费，我一直记着这件事。和您情况相近的买家，最后往往卡在同样两点上：设备能不能扛住连续工况，以及出故障时备件多久能到。\n\n如果有用，我可以把两家同工况客户的现场数据发您，再加上我们的备件交期。不需要任何承诺。\n\n您看这个值得看一眼，还是眼下时机确实不对？两种回答都可以，我按您的节奏来。",
+        "provider": "template",
+        "target": "zh",
+        "detected": "en",
+        "ts": "2026-12-10T06:18:03.369Z"
+      },
+      "owner": "我"
+    },
+    {
+      "id": "m_847f5754d2",
+      "convId": "cv2",
+      "dir": "out",
+      "text": "打发斯蒂芬",
+      "lang": "zh",
+      "ts": "2026-12-10T07:05:18.996Z",
+      "status": "draft",
+      "channelMsgId": "",
+      "error": "Messenger 未配置：缺少 pageId 或 pageAccessToken",
+      "translation": {
+        "text": "dǎfā sīdìfēn",
+        "provider": "llm:DeepSeek",
+        "mocked": false,
+        "target": "en",
+        "detected": "zh",
+        "detectedLabel": "中文",
+        "auto": true,
+        "ts": "2026-12-10T07:05:18.996Z"
+      },
+      "sentText": "dǎfā sīdìfēn",
+      "sendTarget": "en",
+      "owner": "我"
+    }
+  ],
+  "settings": {
+    "translate": {
+      "provider": "llm",
+      "target": "zh",
+      "auto": true,
+      "llm": {
+        "baseUrl": "https://api.openai.com/v1",
+        "apiKey": "",
+        "model": "gpt-4o-mini"
+      },
+      "deepl": {
+        "apiKey": "",
+        "endpoint": "https://api-free.deepl.com/v2/translate"
+      },
+      "outDefault": "auto"
+    },
+    "channels": {
+      "whatsapp": {
+        "phoneNumberId": "",
+        "businessAccountId": "",
+        "accessToken": "",
+        "appSecret": "",
+        "verifyToken": "soho-wa-verify",
+        "apiVersion": "v21.0",
+        "templates": [
+          {
+            "id": "intro_needs_discovery",
+            "name": "intro_needs_discovery",
+            "label": "首触破冰 · 需求挖掘（不报价）",
+            "lang": "en_US",
+            "langLabel": "English (US)",
+            "category": "MARKETING",
+            "about": "第一次接触或对方刚发来一句话时用。先了解用途、工况、用量与现有供应商的痛点，不主动报价，结尾留话口。",
+            "body": "Hi {{1}}, thanks for getting in touch with {{2}}.\n\nBefore I send any price list, I would rather understand your situation first, so whatever I offer actually fits your market.\n\nCould you tell me a little:\n1) What will you use the product for, and what working conditions does it have to handle?\n2) Roughly what quantity do you expect for a trial order, and over a full year?\n3) Is there anything your current supplier does not handle well — lead time, quality consistency, or documents?\n\nNo rush on pricing. Once I know the above I will put together a proposal that matches, and I am glad to answer anything you ask in the meantime.",
+            "bodyZh": "您好 {{1}}，感谢您联系 {{2}}。\n\n在发报价单之前，我想先把您的情况了解清楚，这样给出的方案才真正贴合您的市场。\n\n方便的话，能否先告诉我几点：\n1）这款产品您主要用在什么场景，需要应对哪些工况？\n2）试单大概多少量，全年用量又是多少？\n3）目前的供应商在交期、品质稳定性或单证上，有没有让您不太顺手的地方？\n\n价格不着急。等这几点清楚了，我再出一份对得上的方案；这期间您有什么问题随时问我。",
+            "enabled": true,
+            "builtin": true,
+            "params": [
+              {
+                "key": "contact",
+                "label": "对方称呼",
+                "example": "Michael"
+              },
+              {
+                "key": "company",
+                "label": "我方公司名",
+                "example": "Ningbo XX Machinery Co., Ltd."
+              }
+            ]
+          },
+          {
+            "id": "followup_no_reply",
+            "name": "followup_no_reply",
+            "label": "跟进唤回 · 对方没回（轻推一下）",
+            "lang": "en_US",
+            "langLabel": "English (US)",
+            "category": "MARKETING",
+            "about": "发过消息但几天没回音时用。只补一条有用的信息 + 一个低门槛问题，不催单。",
+            "body": "Hi {{1}}, just leaving this here in case it is useful.\n\nI kept thinking about {{2}} — most buyers in your position end up stuck on the same two points: whether the unit holds up under continuous duty, and how fast spare parts arrive when something fails.\n\nIf it helps, I can send you the field data from two customers running the same duty cycle, plus our spare-parts lead time. No commitment needed.\n\nIs that worth a look, or is the timing just not right yet? Either answer is fine — I will follow your lead.",
+            "bodyZh": "您好 {{1}}，留一条信息在这儿，也许用得上。\n\n关于{{2}}，我一直记着这件事。和您情况相近的买家，最后往往卡在同样两点上：设备能不能扛住连续工况，以及出故障时备件多久能到。\n\n如果有用，我可以把两家同工况客户的现场数据发您，再加上我们的备件交期。不需要任何承诺。\n\n您看这个值得看一眼，还是眼下时机确实不对？两种回答都可以，我按您的节奏来。",
+            "enabled": true,
+            "builtin": true,
+            "params": [
+              {
+                "key": "contact",
+                "label": "对方称呼",
+                "example": "Michael"
+              },
+              {
+                "key": "topic",
+                "label": "上次聊到的事",
+                "example": "the HP-200 pump for your Hamburg line"
+              }
+            ]
+          }
+        ]
+      },
+      "messenger": {
+        "pageId": "",
+        "pageAccessToken": "",
+        "appSecret": "",
+        "verifyToken": "soho-fb-verify",
+        "apiVersion": "v21.0"
+      }
+    },
+    "webhookBase": "",
+    "demo": true,
+    "llm": {
+      "active": "deepseek",
+      "providers": [
+        {
+          "id": "deepseek",
+          "label": "DeepSeek",
+          "baseUrl": "https://api.deepseek.com/v1",
+          "model": "deepseek-chat",
+          "apiKey": "sk-e509d982a83c40828d621c6567344ac7",
+          "enabled": true
+        },
+        {
+          "id": "glm",
+          "label": "GLM（OpenRouter）",
+          "baseUrl": "https://openrouter.ai/api/v1",
+          "model": "z-ai/glm-4.7-flash",
+          "apiKey": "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",
+          "enabled": true
+        }
+      ],
+      "failover": false
+    },
+    "seller": {
+      "name": "Ningbo Sunrise Machinery Co., Ltd.",
+      "address": "No.1 Road, Yinzhou District, Ningbo, Zhejiang, China",
+      "tel": "+86 574 8888 6666",
+      "email": "yuanhengmall@gmail.com",
+      "bank": "Bank of China, Ningbo Branch / A/C 1234 5678 9012 / SWIFT BKCHCNBJ950"
+    },
+    "auth": {
+      "username": "admin",
+      "salt": "d7f7b303e293c2c5",
+      "hash": "efc6cf3af8c18e4b8251e3cf7ecb485709433cccf0bd7b6f34f25f95b96195eb",
+      "updatedAt": "2026-12-10T03:42:01.392Z",
+      "defaultPassword": true
+    }
+  },
+  "sheetLabels": {
+    "th": {
+      "title": "ใบเสนอราคา",
+      "seller": "ผู้ขาย",
+      "buyer": "ผู้ซื้อ",
+      "no": "เลขที่ใบเสนอราคา",
+      "date": "วันที่",
+      "currency": "สกุลเงิน",
+      "incoterm": "เงื่อนไขการส่งมอบ",
+      "validUntil": "ใช้ได้ถึง",
+      "colNo": "ลำดับ",
+      "colDesc": "รายละเอียด",
+      "colQty": "จำนวน",
+      "colUnit": "ราคาต่อหน่วย",
+      "colAmount": "จำนวนเงิน",
+      "total": "รวมทั้งสิ้น",
+      "validity": "อายุการใช้งาน",
+      "payment": "เงื่อนไขการชำระเงิน",
+      "delivery": "ระยะเวลาการส่งมอบ",
+      "remarks": "หมายเหตุ",
+      "bank": "รายละเอียดธนาคาร",
+      "buyerConfirm": "การยืนยันของผู้ซื้อ: ____________________",
+      "sellerSign": "ลายมือชื่อผู้มีอำนาจ: ____________________",
+      "days": "วัน",
+      "payDefault": "ชำระ 30% T/T ล่วงหน้า ส่วนที่เหลือชำระก่อนการจัดส่ง",
+      "deliveryDefault": "25 วันหลังจากได้รับเงินมัดจำ",
+      "noteDefault": "ราคามีผลใช้ได้ {n} วัน เนื่องจากความผันผวนของอัตราแลกเปลี่ยน"
+    }
+  },
+  "piLabels": {
+    "th": {
+      "piTitle": "ใบแจ้งหนี้ชั่วคราว",
+      "piNo": "เลขที่ PI",
+      "tbc": "รอยืนยัน",
+      "payDeposit": "ชำระ {n}% T/T ล่วงหน้า ส่วนที่เหลือชำระก่อนจัดส่ง",
+      "payFull": "ชำระ 100% T/T ก่อนจัดส่ง"
+    }
+  }
+}

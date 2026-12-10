@@ -11,7 +11,7 @@ import { takeFocus } from '../router/nav.js';
 import { usePager } from '../composables/usePager.js';
 import { useNarrow } from '../composables/useMediaQuery.js';
 import { STAGES } from '../utils/constants.js';
-import { localClock, inContactWindow } from '../utils/date.js';
+import { localClock, inContactWindow, todayStr, diffDays } from '../utils/date.js';
 import { initials } from '../utils/format.js';
 import { stageClass, tagType, followDue } from '../utils/status.js';
 
@@ -49,6 +49,17 @@ const narrow = useNarrow(900);
 watch([kw, stage, who], reset);
 
 const piCount = (id) => store.state.pis.filter((p) => p.custId === id).length;
+
+/** 最近一次跟进：取跟进记录里日期最大的一条，阶段变更也会留痕 */
+const lastFollow = (c) => {
+  const logs = c.logs || [];
+  if (!logs.length) return null;
+  const last = logs.reduce((a, b) => (String(b.d || '') > String(a.d || '') ? b : a));
+  const date = String(last.d || String(last.at || '').slice(0, 10)).slice(0, 10);
+  if (!date) return null;
+  const days = diffDays(date, todayStr());
+  return { date, text: days <= 0 ? '今天' : days === 1 ? '昨天' : `${days} 天前` };
+};
 
 /** 下次跟进日 → 彩色标签文案 */
 const followTag = (c) => followDue(c.next);
@@ -118,6 +129,16 @@ onMounted(() => {
           <el-table-column label="阶段" width="96">
             <template #default="{ row: c }">
               <el-tag :type="tagType(stageClass(c.stage))">{{ c.stage }}</el-tag>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="最近跟进" min-width="130">
+            <template #default="{ row: c }">
+              <template v-if="lastFollow(c)">
+                <div class="num">{{ lastFollow(c).date }}</div>
+                <div class="tiny">{{ lastFollow(c).text }}</div>
+              </template>
+              <span v-else class="tiny">暂无跟进</span>
             </template>
           </el-table-column>
 

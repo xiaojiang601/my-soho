@@ -21,6 +21,12 @@ const showNew = ref(false);
 const followTarget = ref(null);
 const notifyState = ref(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
 
+/** 浏览器授权只是前提，真正的开关在设置里的 reminders（与后端 reminderCfg 同规则） */
+const notifyEnabled = computed(() => {
+  const r = store.state.settings?.reminders || {};
+  return r.enabled !== false && r.desktop !== false;
+});
+
 const SOURCE_META = {
   follow: { label: '客户跟进', ic: '◎', cls: 'src-follow' },
   ship: { label: '订单交期', ic: '▤', cls: 'src-ship' },
@@ -122,7 +128,11 @@ async function submitNew() {
 async function enableNotify() {
   const r = await requestNotifyPermission();
   notifyState.value = typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
-  if (r === 'granted') toast('桌面通知已开启：紧急待办会自动提醒', 'ok');
+  if (r === 'granted') {
+    toast(notifyEnabled.value
+      ? '桌面通知已开启：紧急待办会自动提醒'
+      : '浏览器已允许通知，但设置里关闭了「紧急待办弹桌面通知」', notifyEnabled.value ? 'ok' : 'info');
+  }
   else if (r === 'denied') toast('浏览器已拒绝通知权限，需在地址栏左侧站点设置里手动允许', 'error');
   else if (r === 'unsupported') toast('当前浏览器不支持桌面通知', 'error');
 }
@@ -144,7 +154,8 @@ onMounted(() => { refresh(); });
       <el-button v-if="notifyState !== 'granted'" size="small" @click="enableNotify">
         {{ notifyState === 'unsupported' ? '浏览器不支持通知' : '开启桌面通知' }}
       </el-button>
-      <span v-else class="tiny" style="color:var(--ok)">桌面通知已开启</span>
+      <span v-else-if="notifyEnabled" class="tiny" style="color:var(--ok)">桌面通知已开启</span>
+      <span v-else class="tiny" style="color:var(--mut)" title="到 设置 → 跟进节奏与提醒 中开启">桌面通知已在设置中关闭</span>
       <el-button type="primary" @click="showNew = true">＋ 新建待办</el-button>
     </div>
 

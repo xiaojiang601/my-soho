@@ -23,6 +23,15 @@ export function registerSettingsRoutes(app) {
       if (t.target) s.translate.target = t.target;
       if (t.outDefault) s.translate.outDefault = String(t.outDefault);
       if (typeof t.auto === 'boolean') s.translate.auto = t.auto;
+      // 语音转文字配置（OpenAI 兼容的 /audio/transcriptions 端点）
+      if (t.transcribe && typeof t.transcribe === 'object') {
+        s.translate.transcribe ||= {};
+        const tr = t.transcribe;
+        if (tr.baseUrl != null) s.translate.transcribe.baseUrl = String(tr.baseUrl).trim();
+        if (tr.model != null) s.translate.transcribe.model = String(tr.model).trim();
+        if (tr.apiKey != null) s.translate.transcribe.apiKey = String(tr.apiKey).trim();
+        if (typeof tr.auto === 'boolean') s.translate.transcribe.auto = tr.auto;
+      }
       if (t.llm) {
         if (t.llm.baseUrl != null) s.translate.llm.baseUrl = t.llm.baseUrl;
         if (t.llm.model != null) s.translate.llm.model = t.llm.model;

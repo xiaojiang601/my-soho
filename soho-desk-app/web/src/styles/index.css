@@ -319,6 +319,8 @@ tbody tr:last-child td{border-bottom:0}
 .ask-box .el-message-box__headerbtn{top:14px;right:14px}
 .ask-box .el-message-box__btns{padding-top:14px}
 .ask-box .el-message-box__btns .el-button{min-width:74px}
+/* 全局把 .el-button+.el-button 的 margin-left 清成了 0，确认框里两个按钮会贴住，这里单独补回 */
+.ask-box .el-message-box__btns .el-button+.el-button{margin-left:8px}
 /* 删除类操作的确认按钮用项目统一的危险色，而不是主题主色 */
 .ask-box .el-button.ask-danger-btn{
   --el-button-bg-color:#c0392b;--el-button-border-color:#c0392b;--el-button-text-color:#fff;
@@ -401,6 +403,8 @@ tbody tr:last-child td{border-bottom:0}
 .msg.out{align-self:flex-end;align-items:flex-end}
 .msg.in{align-self:flex-start}
 .bubble{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.62;white-space:pre-wrap;word-break:break-word}
+/* 媒体/位置气泡由内部卡片自己排版，外层不再当作文本流 */
+.bubble.media{white-space:normal;padding:6px}
 .msg.out .bubble{background:#e9f2ee;border-color:#cfe2d7}
 .bubble.draft,.msg.out .bubble.draft{border-style:dashed;border-color:#e0bb72;background:#fffaef}
 .trans{margin-top:7px;padding-top:7px;border-top:1px dashed var(--bd);font-size:12.5px;color:#3f4b58}

@@ -13,6 +13,10 @@ export const PRESETS = {
   glm: { label: 'GLM（OpenRouter）', baseUrl: 'https://openrouter.ai/api/v1', model: 'z-ai/glm-4.7-flash' },
   zhipu: { label: 'GLM（智谱直连）', baseUrl: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash' },
   openai: { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  gpt4o: { label: 'OpenAI GPT-4o', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o' },
+  gpt41: { label: 'OpenAI GPT-4.1 mini', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4.1-mini' },
+  gemini: { label: 'Google Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.0-flash' },
+  mistral: { label: 'Mistral（Muse）', baseUrl: 'https://api.mistral.ai/v1', model: 'mistral-small-latest' },
   moonshot: { label: 'Moonshot', baseUrl: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' },
   custom: { label: '自定义端点', baseUrl: '', model: '' },
 };

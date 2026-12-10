@@ -201,31 +201,286 @@ export async function waSendTemplate({ to, name, lang, params = [], cfg }) {
   }
 }
 
-/** 把 webhook payload 解析成统一的 inbound 消息数组 */
+/**
+ * 发媒体消息（图片 / 视频 / 音频 / 文档 / 贴纸）
+ * @param {{to:string, kind:string, link?:string, id?:string, caption?:string, filename?:string, voice?:boolean, cfg:object}} p
+ *   link：可公开访问的 URL（本系统用 /media-public/... 的完整外网地址）
+ *   id  ：已上传到 Meta 的 media id（比 link 更快，但要先走 upload）
+ */
+export async function waSendMedia({ to, kind, link, id, caption = '', filename, voice = false, cfg }) {
+  if (!waConfigured(cfg)) {
+    return { ok: false, error: 'WhatsApp 未配置：缺少 phoneNumberId 或 accessToken' };
+  }
+  const allowed = ['image', 'video', 'audio', 'document', 'sticker'];
+  if (!allowed.includes(kind)) return { ok: false, error: `不支持的媒体类型：${kind}` };
+  if (!link && !id) return { ok: false, error: '缺少媒体地址（link 或 id）' };
+
+  const version = cfg.apiVersion || 'v21.0';
+  const url = `https://graph.facebook.com/${version}/${cfg.phoneNumberId}/messages`;
+  const body = { link, ...(id ? { id } : {}) };
+  // 贴纸不能带 caption，音频也不支持，带上会被 Meta 拒
+  if (caption && kind !== 'sticker' && kind !== 'audio') body.caption = caption;
+  if (kind === 'document' && filename) body.filename = filename;
+  if (kind === 'audio' && voice) body.voice = true;
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.accessToken}` },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to,
+        type: kind,
+        [kind]: body,
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const code = json?.error?.code;
+      const msg = json?.error?.message || `HTTP ${res.status}`;
+      const windowClosed = code === 131047 || code === 470 || code === 131026;
+      const hints = {
+        131053: '媒体上传失败，检查 link 是否能被 Meta 公网访问（需 https、无登录态）',
+        131052: '媒体下载失败，Meta 拉不到这个 link',
+        131051: '不支持的媒体类型',
+      };
+      const hint = windowClosed
+        ? '（客户最后一次发言已超过 24 小时，普通消息发不出去，需改用已审核的模板消息）'
+        : hints[code] ? `（${hints[code]}）` : '';
+      return { ok: false, error: msg + hint, raw: json, code, needTemplate: windowClosed };
+    }
+    return { ok: true, id: json?.messages?.[0]?.id || '' };
+  } catch (err) {
+    return { ok: false, error: '网络错误：' + err.message };
+  }
+}
+
+/** 发位置：不需要小程序或地图卡片，直接给经纬度 */
+export async function waSendLocation({ to, lat, lng, name = '', address = '', cfg }) {
+  if (!waConfigured(cfg)) {
+    return { ok: false, error: 'WhatsApp 未配置：缺少 phoneNumberId 或 accessToken' };
+  }
+  if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) {
+    return { ok: false, error: '经纬度不合法' };
+  }
+  const version = cfg.apiVersion || 'v21.0';
+  const url = `https://graph.facebook.com/${version}/${cfg.phoneNumberId}/messages`;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.accessToken}` },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to,
+        type: 'location',
+        location: { latitude: Number(lat), longitude: Number(lng), name: name || undefined, address: address || undefined },
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: json?.error?.message || `HTTP ${res.status}`, raw: json, code: json?.error?.code };
+    }
+    return { ok: true, id: json?.messages?.[0]?.id || '' };
+  } catch (err) {
+    return { ok: false, error: '网络错误：' + err.message };
+  }
+}
+
+/** 发名片（单个联系人） */
+export async function waSendContact({ to, contacts = [], cfg }) {
+  if (!waConfigured(cfg)) {
+    return { ok: false, error: 'WhatsApp 未配置：缺少 phoneNumberId 或 accessToken' };
+  }
+  const list = (contacts || []).filter((c) => c && (c.phone || c.name));
+  if (!list.length) return { ok: false, error: '缺少联系人信息' };
+  const version = cfg.apiVersion || 'v21.0';
+  const url = `https://graph.facebook.com/${version}/${cfg.phoneNumberId}/messages`;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.accessToken}` },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to,
+        // 超过 1 个联系人要用 contacts 类型，单个用 contact
+        type: list.length > 1 ? 'contacts' : 'contact',
+        contacts: list.map((c) => ({
+          name: { formatted_name: c.name || String(c.phone || ''), first_name: (c.name || '').split(/\s+/)[0] || c.name || '' },
+          phones: c.phone ? [{ phone: String(c.phone).replace(/[^\d+]/g, ''), type: 'CELL' }] : undefined,
+          org: c.org ? { company: c.org } : undefined,
+        })),
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: json?.error?.message || `HTTP ${res.status}`, raw: json, code: json?.error?.code };
+    }
+    return { ok: true, id: json?.messages?.[0]?.id || '' };
+  } catch (err) {
+    return { ok: false, error: '网络错误：' + err.message };
+  }
+}
+
+/** 表情回应（对某条消息打 emoji） */
+export async function waSendReaction({ to, targetMsgId, emoji, cfg }) {
+  if (!waConfigured(cfg)) {
+    return { ok: false, error: 'WhatsApp 未配置：缺少 phoneNumberId 或 accessToken' };
+  }
+  if (!targetMsgId) return { ok: false, error: '缺少目标消息 id' };
+  const version = cfg.apiVersion || 'v21.0';
+  const url = `https://graph.facebook.com/${version}/${cfg.phoneNumberId}/messages`;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.accessToken}` },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to,
+        type: 'reaction',
+        reaction: { message_id: targetMsgId, emoji: emoji || '' },
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: json?.error?.message || `HTTP ${res.status}`, raw: json };
+    return { ok: true, id: json?.messages?.[0]?.id || '' };
+  } catch (err) {
+    return { ok: false, error: '网络错误：' + err.message };
+  }
+}
+
+/** 已读回执：对方 IM 里看到「已读」靠这个，不是自动的 */
+export async function waMarkRead({ messageId, cfg }) {
+  if (!waConfigured(cfg) || !messageId) return { ok: false, error: '缺少配置或消息 id' };
+  const version = cfg.apiVersion || 'v21.0';
+  const url = `https://graph.facebook.com/${version}/${cfg.phoneNumberId}/messages`;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.accessToken}` },
+      body: JSON.stringify({ messaging_product: 'whatsapp', status: 'read', message_id: messageId }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: json?.error?.message || `HTTP ${res.status}` };
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: '网络错误：' + err.message };
+  }
+}
+
+/** 把 webhook payload 解析成统一的 inbound 消息数组（全类型） */
 export function parseWhatsApp(payload) {
   const out = [];
   for (const entry of payload?.entry || []) {
     for (const change of entry?.changes || []) {
       const v = change?.value || {};
       const contacts = v.contacts || [];
-      for (const msg of v.messages || []) {
-        if (msg.type !== 'text' && msg.type !== 'button' && msg.type !== 'interactive') continue;
-        const text =
-          msg.text?.body ||
-          msg.button?.text ||
-          msg.interactive?.button_reply?.title ||
-          msg.interactive?.list_reply?.title ||
-          '';
-        const contact = contacts.find((c) => c.wa_id === msg.from);
+      const byWaId = (id) => contacts.find((c) => c.wa_id === id);
+
+      // ① 状态回调（sent / delivered / read / failed）：不是消息，但要知道对方读没读
+      for (const st of v.statuses || []) {
         out.push({
+          channel: 'whatsapp',
+          externalId: st.recipient_id || '',
+          name: '',
+          text: '',
+          ts: st.timestamp ? new Date(Number(st.timestamp) * 1000).toISOString() : new Date().toISOString(),
+          channelMsgId: '',
+          kind: 'system',
+          raw: { type: 'status' },
+          statusUpdate: { id: st.id || '', status: st.status || '', recipient: st.recipient_id || '' },
+        });
+      }
+
+      for (const msg of v.messages || []) {
+        const contact = byWaId(msg.from);
+        const base = {
           channel: 'whatsapp',
           externalId: msg.from,
           name: contact?.profile?.name || '',
-          text,
           ts: msg.timestamp ? new Date(Number(msg.timestamp) * 1000).toISOString() : new Date().toISOString(),
           channelMsgId: msg.id || '',
           raw: msg,
-        });
+        };
+        const t = msg.type || 'unsupported';
+
+        if (t === 'text') {
+          out.push({ ...base, text: msg.text?.body || '', kind: 'text' });
+        } else if (t === 'image' || t === 'video' || t === 'audio' || t === 'sticker') {
+          const m = msg[t] || {};
+          out.push({
+            ...base,
+            kind: t,
+            text: '',
+            caption: m.caption || '',
+            media: { metaId: m.id, mime: m.mime_type || '', name: m.filename || '', kind: t },
+          });
+        } else if (t === 'document') {
+          const m = msg.document || {};
+          out.push({
+            ...base,
+            kind: 'document',
+            text: '',
+            caption: m.caption || '',
+            media: { metaId: m.id, mime: m.mime_type || '', name: m.filename || 'document', kind: 'document' },
+          });
+        } else if (t === 'location') {
+          const l = msg.location || {};
+          out.push({
+            ...base,
+            kind: 'location',
+            text: '',
+            location: {
+              lat: l.latitude, lng: l.longitude, name: l.name || '', address: l.address || '',
+              url: l.url || '', isLive: t === 'live_location',
+            },
+          });
+        } else if (t === 'contacts') {
+          const list = (msg.contacts || []).map((c) => ({
+            name: c.name?.formatted_name || [c.name?.first_name, c.name?.last_name].filter(Boolean).join(' ') || '',
+            phone: c.phones?.[0]?.phone || '',
+            org: c.org?.company || '',
+          }));
+          out.push({ ...base, kind: 'contacts', text: '', contacts: list });
+        } else if (t === 'button') {
+          out.push({ ...base, kind: 'button', text: msg.button?.text || '', payload: msg.button?.payload || '' });
+        } else if (t === 'interactive') {
+          const ir = msg.interactive || {};
+          const reply = ir.button_reply || ir.list_reply || {};
+          out.push({
+            ...base,
+            kind: 'interactive',
+            text: reply.title || '',
+            payload: reply.id || '',
+            caption: ir.type || '',
+          });
+        } else if (t === 'reaction') {
+          out.push({
+            ...base,
+            kind: 'reaction',
+            text: msg.reaction?.emoji || '',
+            reactionTo: msg.reaction?.message_id || '',
+          });
+        } else if (t === 'order') {
+          const o = msg.order || {};
+          const lines = (o.product_items || []).map((it) => `· ${it.product_retailer_id || ''} × ${it.quantity || 1}（${it.item_price || 0} ${o.currency || ''}）`);
+          out.push({
+            ...base,
+            kind: 'order',
+            text: [`［订单］${o.catalog_id ? '目录 ' + o.catalog_id : ''}`, ...lines].join('\n'),
+            order: { catalogId: o.catalog_id || '', currency: o.currency || '', items: o.product_items || [], text: o.text || '' },
+          });
+        } else if (t === 'system') {
+          out.push({ ...base, kind: 'system', text: msg.system?.body || '' });
+        } else if (t === 'errors') {
+          out.push({ ...base, kind: 'system', text: '［投递错误］' + (msg.errors?.[0]?.title || '') });
+        } else {
+          // 未覆盖的新类型：不静默丢弃，落一条占位，便于后续补实现
+          out.push({ ...base, kind: 'unsupported', text: `［暂不支持的消息类型：${t}］`, caption: t });
+        }
       }
     }
   }

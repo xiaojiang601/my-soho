@@ -12,6 +12,8 @@ import {
   listInbox, fetchConversation, sendMessage as apiSendMessage,
   sendTemplateMessage, translateMessage as apiTranslateMessage,
   retranslateMessages, linkConversationCustomer, simulateInbound as apiSimulate,
+  fetchCapabilities, uploadInboxMedia, sendMediaMessage,
+  sendLocationMessage, sendContactMessage, reactToMessage,
 } from '../api/inbox.js';
 import { fetchTodos, fetchTodoBadge, fetchNotify } from '../api/todos.js';
 import { auth } from './auth.js';
@@ -25,6 +27,8 @@ export const store = reactive({
   thread: [],
   conv: null,
   sseConnected: false,
+  /** 各渠道支持的消息类型能力表（按 channel 缓存） */
+  capabilities: {},
   /** 待办中心：items 是完整列表，badge 是轻量角标（10 秒轮询） */
   todos: [],
   todoCounts: { bad: 0, warn: 0, info: 0, total: 0 },
@@ -41,6 +45,7 @@ export function resetAppData() {
   store.thread = [];
   store.conv = null;
   store.sseConnected = false;
+  store.capabilities = {};
   store.todos = [];
   store.todoCounts = { bad: 0, warn: 0, info: 0, total: 0 };
   store.todoReady = false;
@@ -112,6 +117,52 @@ export async function sendTemplate(templateId, params, lang) {
   return data;
 }
 
+/** 渠道能力表：换会话时才请求一次，缓存在 store.capabilities[channel] */
+export async function loadCapabilities(channel) {
+  if (!channel) return null;
+  store.capabilities ||= {};
+  if (store.capabilities[channel]) return store.capabilities[channel];
+  try {
+    store.capabilities[channel] = await fetchCapabilities(channel);
+  } catch {
+    store.capabilities[channel] = { text: true, channel };
+  }
+  return store.capabilities[channel];
+}
+
+/** 发送多媒体：先上传拿到 mediaId，再让服务端按渠道发出去 */
+export async function sendMedia({ data, name, kind, caption = '', voice = false, target = 'auto' }) {
+  if (!store.activeConvId) throw new Error('未选择会话');
+  const up = await uploadInboxMedia(store.activeConvId, { name, data, kind });
+  const res = await sendMediaMessage(store.activeConvId, { mediaId: up.id, kind, caption, voice, target });
+  store.thread.push(res.message);
+  await loadInbox();
+  return { ...res, media: up };
+}
+
+export async function sendLocation(loc) {
+  if (!store.activeConvId) throw new Error('未选择会话');
+  const res = await sendLocationMessage(store.activeConvId, loc);
+  store.thread.push(res.message);
+  await loadInbox();
+  return res;
+}
+
+export async function sendContacts(contacts) {
+  if (!store.activeConvId) throw new Error('未选择会话');
+  const res = await sendContactMessage(store.activeConvId, contacts);
+  store.thread.push(res.message);
+  await loadInbox();
+  return res;
+}
+
+export async function reactMessage(msgId, emoji) {
+  const res = await reactToMessage(msgId, emoji);
+  const m = store.thread.find((x) => x.id === msgId);
+  if (m) m.myReaction = emoji;
+  return res;
+}
+
 export async function translateMessage(msgId, target) {
   const data = await apiTranslateMessage(msgId, target);
   const idx = store.thread.findIndex((m) => m.id === msgId);
@@ -131,9 +182,9 @@ export async function linkCustomer(customerId) {
   await loadInbox();
 }
 
-/** 注入一条入站消息（联调用），随后打开该会话 */
-export async function simulateInbound({ channel, externalId, name, text }) {
-  const data = await apiSimulate({ channel, externalId, name, text });
+/** 注入一条入站消息（联调用），随后打开该会话。支持文本以外的类型 */
+export async function simulateInbound(payload) {
+  const data = await apiSimulate(payload);
   await Promise.all([loadInbox(), loadDashboard()]);
   await openConversation(data.message.convId);
   return data;

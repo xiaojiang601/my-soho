@@ -22,7 +22,7 @@ function mountStatic(app) {
     },
   }));
 
-  app.get(/^(?!\/api|\/webhooks).*/, (req, res) => {
+  app.get(/^(?!\/api|\/webhooks|\/media-public).*/, (req, res) => {
     // 带扩展名或 /assets/ 开头的是静态文件路径，找不到就真 404，不能拿 index.html 冒充 JS/CSS
     if (req.path.startsWith('/assets/') || /\.[a-z0-9]{1,8}$/i.test(req.path)) {
       return res.status(404).type('text/plain').send('Not found: ' + req.path);

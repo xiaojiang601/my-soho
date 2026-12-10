@@ -42,6 +42,7 @@ export function migrate(db) {
   db.messages ||= [];
   db.tasks ||= [];
   db.attachments ||= [];
+  db.media ||= [];
   db.owners ||= [db.owner || '我'];
   db.settings ||= {};
   db.sheetLabels ||= {};
@@ -143,6 +144,20 @@ export function migrate(db) {
     if (c.level === undefined) { c.level = 'B'; mark(); }
     if (c.tags === undefined) { c.tags = []; mark(); }
     if (c.contacts === undefined) { c.contacts = []; mark(); }
+  });
+
+  // 消息补 kind：老数据只有 text / template，统一成枚举，前端渲染只认 kind
+  db.messages.forEach((m) => {
+    if (!m.kind) { m.kind = m.templateId || m.kind === 'template' ? 'template' : 'text'; mark(); }
+    if (m.mediaId === undefined) { m.mediaId = ''; mark(); }
+  });
+
+  // 渠道配置补全：webhook 验签需要 appSecret，媒体外发需要 verifyToken/公开基地址
+  ['whatsapp', 'messenger'].forEach((k) => {
+    const c = s.channels[k] || (s.channels[k] = {});
+    ['phoneNumberId', 'accessToken', 'appSecret', 'verifyToken', 'pageId', 'pageAccessToken', 'apiVersion'].forEach((f) => {
+      if (c[f] === undefined) { c[f] = ''; mark(); }
+    });
   });
 
   return changed;
