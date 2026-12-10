@@ -17,7 +17,7 @@ import {
   loadDashboard,
   loadTodos,
 } from "../../stores/app.js";
-import { toast, confirmAsk } from "../../utils/dialog.js";
+import { toast, confirmAsk, confirmDelete } from "../../utils/dialog.js";
 import { useMediaQuery } from "../../composables/useMediaQuery.js";
 import {
   fetchMilestones,

@@ -15,8 +15,17 @@ export const addDays = (iso, n) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
-/** b - a 的天数差（正数表示 b 在 a 之后） */
-export const diffDays = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+/** 当前本地日期时间 YYYY-MM-DD HH:mm:ss（报价日等需要精确到秒的字段） */
+export const nowStamp = () => {
+  const d = new Date();
+  return `${todayStr()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+};
+
+/** b - a 的天数差（正数表示 b 在 a 之后）；兼容带时分秒的值，一律按日期部分算 */
+export const diffDays = (a, b) => {
+  const day = (s) => String(s || todayStr()).slice(0, 10) + 'T00:00:00';
+  return Math.round((new Date(day(b)) - new Date(day(a))) / 86400000);
+};
 
 const utcMs = () => {
   const now = new Date();

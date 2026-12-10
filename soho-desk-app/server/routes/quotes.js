@@ -10,7 +10,7 @@
 import { db, uid, touch } from '../db/index.js';
 import { ok, fail, wrap } from '../lib/http.js';
 import { num, rateOf } from '../lib/money.js';
-import { today } from '../lib/time.js';
+import { today, nowStamp } from '../lib/time.js';
 import { labelsFor, sheetPayload, resolveQuoteLang } from '../services/quoteSheet.js';
 import { quotationHtml } from '../services/pdf/quotation.js';
 import { htmlToPdf, sendPdf } from '../services/pdf/render.js';
@@ -18,7 +18,7 @@ import { htmlToPdf, sendPdf } from '../services/pdf/render.js';
 /** QT-20261210-01：当天第几条报价 */
 function nextQuoteNo() {
   const day = today();
-  const n = db().quotes.filter((q) => String(q.date || '') === day).length + 1;
+  const n = db().quotes.filter((q) => String(q.date || '').slice(0, 10) === day).length + 1;
   return `QT-${day.replace(/-/g, '')}-${String(n).padStart(2, '0')}`;
 }
 
@@ -50,7 +50,7 @@ export function registerQuoteRoutes(app) {
       price: items[0].u,
       cnyBase: num(b.cnyBase),
       rate: num(b.rate) || rateOf(db().rates, b.cur),
-      date: b.date || today(),
+      date: b.date || nowStamp(),
       valid: num(b.valid) || 15,
       incoterm: b.incoterm || 'FOB',
       payment: b.payment || '',

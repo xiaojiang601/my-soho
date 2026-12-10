@@ -8,6 +8,8 @@ const day = (offset) => {
   return dstr(d);
 };
 const ts = (minutesAgo) => new Date(Date.now() - minutesAgo * 60000).toISOString();
+/** 示例单据 / 收款的具体时刻：本地时间转 ISO，轨迹里可直接排序展示 */
+const stampAt = (d, hhmmss) => new Date(`${d}T${hhmmss}`).toISOString();
 
 /**
  * 节点字典必须与 server/db/migrate.js 的 MILESTONE_KEYS 保持一致。
@@ -88,7 +90,7 @@ export function buildSeed() {
       id: 'p1', no: 'PI-20261203-01', custId: 'c2', date: day(-7), cur: 'USD', incoterm: 'FOB', deposit: 30,
       order: '生产中', ship: day(18), owner: '我', notes: '首单 50 台，中性彩箱，贴客户唛头。',
       items: [{ d: 'Hydraulic pump HP-200', q: 50, u: 186 }],
-      receipts: [{ d: day(-5), a: 2790 }],
+      receipts: [{ d: day(-5), a: 2790, at: stampAt(day(-5), '10:15:00') }],
       milestones: ms({ confirmed: day(-7), producing: day(-4) }),
       cost: { purchase: 33000, freight: 1800, insurance: 0, customs: 600, bank: 240, commission: 0, note: '采购价含 13% 增值税' },
       shipDoc: { portLoading: 'Ningbo, China', portDischarge: 'Santos, Brazil', payment: '30% T/T in advance, 70% before shipment' },
@@ -98,7 +100,7 @@ export function buildSeed() {
       id: 'p2', no: 'PI-20261118-02', custId: 'c5', date: day(-22), cur: 'USD', incoterm: 'FOB', deposit: 30,
       order: '已完成', ship: day(-9), owner: '我', notes: '返单，中性包装。',
       items: [{ d: 'Hydraulic pump HP-200', q: 400, u: 172 }],
-      receipts: [{ d: day(-20), a: 20640 }, { d: day(-8), a: 48160 }],
+      receipts: [{ d: day(-20), a: 20640, at: stampAt(day(-20), '09:40:00') }, { d: day(-8), a: 48160, at: stampAt(day(-8), '16:05:00') }],
       milestones: ms({
         confirmed: day(-22), producing: day(-19), produced: day(-15), inspection: day(-14),
         booking: day(-13), cutoff: day(-12), departed: day(-11), arrived: day(-4),
@@ -116,7 +118,7 @@ export function buildSeed() {
       id: 'p3', no: 'PI-20261208-03', custId: 'c3', date: day(-2), cur: 'USD', incoterm: 'CIF', deposit: 30,
       order: '待发货', ship: day(4), owner: '同事 A', notes: 'CIF Nhava Sheva，订舱已完成，等尾款结清放单。',
       items: [{ d: 'Hydraulic pump HP-200', q: 120, u: 179 }],
-      receipts: [{ d: day(-1), a: 6444 }],
+      receipts: [{ d: day(-1), a: 6444, at: stampAt(day(-1), '11:20:00') }],
       milestones: ms({ confirmed: day(-2), producing: day(-1), produced: day(0), inspection: day(0), booking: day(0) }),
       cost: { purchase: 79200, freight: 6400, insurance: 520, customs: 1400, bank: 560, commission: 0, note: 'CIF 含海运与保险' },
       shipDoc: {
@@ -140,11 +142,11 @@ export function buildSeed() {
   const quotes = [
     {
       id: 'q1', custId: 'c1', product: 'Hydraulic pump HP-200', cur: 'USD', price: 186, qty: 200,
-      cnyBase: 1280, rate: 7.23, date: day(-9), valid: 30, owner: '我',
+      cnyBase: 1280, rate: 7.23, date: `${day(-9)} 09:30:00`, valid: 30, owner: '我',
     },
     {
       id: 'q2', custId: 'c4', product: 'Hydraulic pump HP-200', cur: 'USD', price: 178, qty: 60,
-      cnyBase: 1240, rate: 7.23, date: day(-12), valid: 15, owner: '同事 A',
+      cnyBase: 1240, rate: 7.23, date: `${day(-12)} 14:20:00`, valid: 15, owner: '同事 A',
     },
   ];
 

@@ -8,6 +8,7 @@ import { toast } from '../../utils/dialog.js';
 import { CURS, INCOTERMS, ORDERS, LANG_ORDER } from '../../utils/constants.js';
 import { todayStr, addDays } from '../../utils/date.js';
 import { money, langLabelCn } from '../../utils/format.js';
+import { countryLabel } from '../../utils/geo.js';
 
 const props = defineProps({ pi: { type: Object, default: null } });
 const emit = defineEmits(['close', 'saved']);
@@ -59,7 +60,7 @@ async function save() {
       <div class="field">
         <label>客户</label>
         <el-select v-model="form.custId" filterable>
-          <el-option v-for="c in store.state.customers" :key="c.id" :label="c.company + ' · ' + c.country" :value="c.id" />
+          <el-option v-for="c in store.state.customers" :key="c.id" :label="(c.name || c.company) + ' · ' + countryLabel(c.country)" :value="c.id" />
         </el-select>
       </div>
       <div class="field"><label>PI 号</label><el-input v-model="form.no" /></div>

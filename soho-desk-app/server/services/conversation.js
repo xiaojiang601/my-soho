@@ -11,7 +11,7 @@ export function convView(c) {
   const peer = convLang(c);
   return {
     ...c,
-    customerName: customer ? customer.company : '',
+    customerName: customer ? (customer.name || customer.company) : '',
     lastText: last ? last.text : '',
     lastDir: last ? last.dir : 'in',
     lastAt: last ? last.ts : c.lastAt,

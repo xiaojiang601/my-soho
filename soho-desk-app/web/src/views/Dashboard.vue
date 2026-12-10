@@ -17,6 +17,7 @@ import { navigate } from '../router/nav.js';
 import { fmtNum, compact, initials } from '../utils/format.js';
 import { localClock, bestSendBJ, inContactWindow } from '../utils/date.js';
 import { tagType } from '../utils/status.js';
+import { countryLabel } from '../utils/geo.js';
 
 const d = computed(() => store.dashboard);
 const showFollow = ref(false);
@@ -290,11 +291,11 @@ onMounted(() => { if (store.ready && !store.dashboard) loadDashboard().catch(() 
               v-for="c in d.dueList" :key="c.id"
               class="rowline" style="padding:10px 0;border-bottom:1px dashed var(--bd2)"
             >
-              <div class="av">{{ initials(c.company || c.name) }}</div>
+              <div class="av">{{ initials(c.name || c.company) }}</div>
               <div style="flex:1;min-width:0">
-                <div class="name" style="font-size:13px">{{ c.company }}</div>
+                <div class="name" style="font-size:13px">{{ c.name || c.company }}</div>
                 <div class="tiny">
-                  {{ c.name }} · {{ c.country }} 当地 {{ localClock(c.tz) }}
+                  {{ c.company || '—' }} · {{ countryLabel(c.country) }} 当地 {{ localClock(c.tz) }}
                   <span v-if="inContactWindow(c.tz)" style="color:var(--ok)">· 联络窗口</span>
                   · 建议北京 {{ bestSendBJ(c.tz) }} 发送
                 </div>

@@ -14,14 +14,18 @@ import { useNarrow } from '../composables/useMediaQuery.js';
 import { todayStr, diffDays } from '../utils/date.js';
 import { money, fmtNum } from '../utils/format.js';
 import { tagType } from '../utils/status.js';
+import { countryLabel } from '../utils/geo.js';
 
 const showSave = ref(false);
 const draft = ref(null);
 const editing = ref(null);
 const sheetQuote = ref(null);
 
-const custName = (id) => store.state.customers.find((c) => c.id === id)?.company || '—';
-const custCountry = (id) => store.state.customers.find((c) => c.id === id)?.country || '';
+const custName = (id) => {
+  const c = store.state.customers.find((x) => x.id === id);
+  return c?.name || c?.company || '—';
+};
+const custCountry = (id) => countryLabel(store.state.customers.find((c) => c.id === id)?.country);
 const sortedQuotes = computed(() => store.state.quotes.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))));
 const { page, pageSize, total, paged, range } = usePager(sortedQuotes);
 const narrow = useNarrow(900);
@@ -100,7 +104,7 @@ async function removeQuote(q) {
             </template>
           </el-table-column>
 
-          <el-table-column label="报价日" width="106">
+          <el-table-column label="报价日" width="160">
             <template #default="{ row: q }"><span class="num">{{ q.date }}</span></template>
           </el-table-column>
 

@@ -6,8 +6,9 @@ import { createQuote, updateQuote } from '../../api/quotes.js';
 import { loadState, store } from '../../stores/app.js';
 import { toast } from '../../utils/dialog.js';
 import { CURS, INCOTERMS } from '../../utils/constants.js';
-import { todayStr } from '../../utils/date.js';
+import { nowStamp } from '../../utils/date.js';
 import { money } from '../../utils/format.js';
+import { countryLabel } from '../../utils/geo.js';
 
 const props = defineProps({
   /** 折算器快照 { cur, price, qty, cnyBase, rate, buf } */
@@ -24,7 +25,7 @@ const form = ref(editing.value
       custId: props.quote.custId || '',
       cur: props.quote.cur || 'USD',
       valid: props.quote.valid || 15,
-      date: props.quote.date || todayStr(),
+      date: props.quote.date || nowStamp(),
       incoterm: props.quote.incoterm || 'FOB',
       payment: props.quote.payment || '',
       delivery: props.quote.delivery || '',
@@ -35,7 +36,7 @@ const form = ref(editing.value
       custId: store.state.customers[0]?.id || '',
       cur: props.draft.cur || 'USD',
       valid: 15,
-      date: todayStr(),
+      date: nowStamp(),
       incoterm: 'FOB',
       payment: '',
       delivery: '',
@@ -75,7 +76,7 @@ async function save() {
       <div class="field">
         <label>客户</label>
         <el-select v-model="form.custId" filterable>
-          <el-option v-for="c in store.state.customers" :key="c.id" :label="c.company + ' · ' + c.country" :value="c.id" />
+          <el-option v-for="c in store.state.customers" :key="c.id" :label="(c.name || c.company) + ' · ' + countryLabel(c.country)" :value="c.id" />
         </el-select>
       </div>
       <div class="field">
@@ -86,7 +87,7 @@ async function save() {
       </div>
       <div class="field">
         <label>报价日</label>
-        <el-date-picker v-model="form.date" type="date" value-format="YYYY-MM-DD" :clearable="false" />
+        <el-date-picker v-model="form.date" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" :clearable="false" />
       </div>
     </div>
     <div class="f3">

@@ -67,7 +67,7 @@ a{color:var(--pri)}
 .nav-item{border:0;background:none;text-align:left;padding:9px 12px;border-radius:8px;font-size:13.5px;color:#3d4a58;cursor:pointer;display:flex;align-items:center;gap:9px;width:100%}
 .nav-item:hover{background:#f5f7fa}
 .nav-item.active{background:#eef2f7;color:var(--pri);font-weight:600}
-.nav-item .ic{width:16px;text-align:center;font-size:13px;opacity:.75}
+.nav-item .ic{width:18px;text-align:center;font-size:15px;opacity:.75}
 .nav-item .pill-count{margin-left:auto;background:var(--dan);color:#fff;border-radius:20px;font-size:10.5px;padding:1px 6px;font-weight:600}
 .side .foot{margin-top:auto;padding:10px 8px 0;border-top:1px solid var(--bd2);font-size:11.5px;color:var(--mut);line-height:1.6}
 .dot-line{display:flex;align-items:center;gap:6px}

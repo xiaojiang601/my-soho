@@ -8,6 +8,7 @@ import { useMediaQuery } from '../../composables/useMediaQuery.js';
 import { STAGES } from '../../utils/constants.js';
 import { todayStr, localClock } from '../../utils/date.js';
 import { stageClass, tagType, followDue } from '../../utils/status.js';
+import { countryLabel, cityLabel } from '../../utils/geo.js';
 
 const props = defineProps({ customer: { type: Object, required: true } });
 const emit = defineEmits(['close', 'changed']);
@@ -123,9 +124,9 @@ onMounted(load);
     <div class="tl">
       <header class="tl-hd">
         <div>
-          <div class="tl-name">{{ customer.company || customer.name }}</div>
+          <div class="tl-name">{{ customer.name || customer.company }}</div>
           <div class="tl-sub">
-            {{ customer.name || '—' }} · {{ customer.country }} {{ customer.city }}
+            {{ customer.name || '—' }} · {{ countryLabel(customer.country) }} {{ cityLabel(customer.country, customer.city) }}
             <span v-if="customer.tz !== undefined"> · 当地 {{ localClock(customer.tz) }}</span>
           </div>
         </div>

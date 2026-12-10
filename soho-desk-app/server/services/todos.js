@@ -19,6 +19,7 @@ import { db } from '../db/index.js';
 import { num, piTotal, piPaid, toCNY } from '../lib/money.js';
 import { today, diffDays, tsDay } from '../lib/time.js';
 import { DEFAULT_CADENCE, MILESTONE_KEYS } from '../db/migrate.js';
+import { countryLabel } from '../lib/geo.js';
 
 const LEVEL_WEIGHT = { bad: 0, warn: 1, info: 2 };
 
@@ -112,9 +113,9 @@ export function buildTodos() {
       key: `follow:${c.id}`,
       source: 'follow',
       level: dueDays <= -3 ? 'bad' : dueDays <= 0 ? 'warn' : 'info',
-      title: `${c.company || c.name} · 该跟进了`,
+      title: `${c.name || c.company} · 该跟进了`,
       reason,
-      sub: [c.name, c.country, c.notes].filter(Boolean).join(' · ').slice(0, 80),
+      sub: [c.name, countryLabel(c.country), c.notes].filter(Boolean).join(' · ').slice(0, 80),
       dueDate: c.next || day,
       daysLate: dueDays,
       link: { route: 'crm', focus: { customerId: c.id } },

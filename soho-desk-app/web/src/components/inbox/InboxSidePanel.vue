@@ -3,16 +3,18 @@
  * 会话右侧信息栏：关联客户档案（与新建客户同一套字段）、该客户的 PI、翻译配置、渠道状态。
  * 客户字段统一交给 KvList 渲染，跳转客户跟进通过 router 的一次性 focus 参数完成。
  */
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import KvList from '../common/KvList.vue';
-import { store, linkCustomer } from '../../stores/app.js';
-import { toast } from '../../utils/dialog.js';
+import { store, linkCustomer, loadState } from '../../stores/app.js';
+import { createCustomer } from '../../api/customers.js';
+import { toast, confirmAsk } from '../../utils/dialog.js';
 import { navigate } from '../../router/nav.js';
 import { money, langLabel } from '../../utils/format.js';
 import { piTotal, payStatus } from '../../utils/trade.js';
 import { TZ_LIST } from '../../utils/constants.js';
-import { localClock, inContactWindow } from '../../utils/date.js';
+import { localClock, inContactWindow, todayStr, addDays } from '../../utils/date.js';
 import { stageClass, followDue, toneOf } from '../../utils/status.js';
+import { countryLabel, cityLabel } from '../../utils/geo.js';
 
 const props = defineProps({
   conversation: { type: Object, required: true },
@@ -38,8 +40,8 @@ const customerFields = computed(() => {
   return [
     { label: '公司全称', value: c.company },
     { label: '联系人', value: c.name },
-    { label: '国家', value: c.country },
-    { label: '城市', value: c.city },
+    { label: '国家', value: countryLabel(c.country) },
+    { label: '城市', value: cityLabel(c.country, c.city) },
     { label: '时区', value: tzLabel(c.tz) },
     { label: '当地时刻', value: hasTz ? `${localClock(c.tz)}${open ? ' · 可联络' : ''}` : '', tone: open ? 'ok' : '' },
     { label: '邮箱', value: c.email },
@@ -59,6 +61,64 @@ async function onLink(id) {
   } catch (err) { toast(err.message, 'error'); }
 }
 
+const converting = ref(false);
+
+/**
+ * 会话联系人一键转跟进客户。
+ * 先按手机尾号 / 姓名找回已有客户，命中就只关联，不重复建档；
+ * 没命中才创建「意向」客户并把会话关联过去。
+ */
+async function convertToCustomer() {
+  const conv = props.conversation;
+  if (!conv || converting.value) return;
+  const digits = String(conv.externalId || '').replace(/\D/g, '');
+  const matched = store.state.customers.find((c) => {
+    const cd = String(c.phone || '').replace(/\D/g, '');
+    const phoneHit = cd && digits && (cd.endsWith(digits.slice(-8)) || digits.endsWith(cd.slice(-8)));
+    return phoneHit || (conv.name && c.name && c.name.toLowerCase() === String(conv.name).toLowerCase());
+  });
+  const channelName = conv.channel === 'whatsapp' ? 'WhatsApp'
+    : conv.channel === 'messenger' ? 'Messenger' : '会话';
+  const name = String(conv.name || conv.externalId || '').trim() || '未命名联系人';
+  const ok = await confirmAsk(
+    matched ? `把会话关联到已有客户「${matched.name || matched.company}」？` : `把「${name}」转为跟进客户？`,
+    {
+      title: matched ? '关联客户' : '一键转客户',
+      confirmText: matched ? '关联' : '创建并关联',
+      detail: matched
+        ? '检测到可能已有的客户档案，直接关联，不会重复建档。'
+        : `来源：${channelName} · 外部 ID：${conv.externalId || '—'}。将创建「意向」客户，下次跟进日为 7 天后。`,
+    },
+  );
+  if (!ok) return;
+
+  converting.value = true;
+  try {
+    if (matched) {
+      await linkCustomer(matched.id);
+      toast('已关联到已有客户', 'ok');
+    } else {
+      const created = await createCustomer({
+        name,
+        phone: conv.channel === 'whatsapp' ? String(conv.externalId || '') : '',
+        stage: '意向',
+        next: addDays(todayStr(), 7),
+        owner: store.state.owner,
+        notes: `从 ${channelName} 会话转入；外部 ID：${conv.externalId || '—'}`,
+        tags: [`${channelName} 来源`],
+      });
+      await loadState();
+      await linkCustomer(created.id);
+      toast('已转为跟进客户', 'ok');
+    }
+    emit('linked');
+  } catch (err) {
+    toast(err.message || '转化失败', 'error');
+  } finally {
+    converting.value = false;
+  }
+}
+
 /** 一键跳到客户跟进：列表按这家客户筛出来，并直接打开它的跟进轨迹 */
 function openInCrm() {
   const c = linkedCustomer.value;
@@ -72,7 +132,7 @@ function openInCrm() {
     <div class="sec-t">关联客户</div>
     <el-select :model-value="conversation.customerId || ''" placeholder="未关联" style="width:100%" @change="onLink">
       <el-option label="未关联" value="" />
-      <el-option v-for="c in store.state.customers" :key="c.id" :label="c.company" :value="c.id" />
+      <el-option v-for="c in store.state.customers" :key="c.id" :label="c.name || c.company" :value="c.id" />
     </el-select>
 
     <template v-if="linkedCustomer">
@@ -84,7 +144,10 @@ function openInCrm() {
       </el-button>
     </template>
     <div v-else class="tiny" style="margin-top:8px">
-      还没关联客户。选中一个客户后会显示完整档案与下次跟进状态。
+      可以关联已有客户，或直接把这位联系人转为跟进客户。
+      <el-button class="cust-convert" size="small" type="primary" plain :loading="converting" @click="convertToCustomer">
+        一键转为跟进客户
+      </el-button>
     </div>
 
     <div class="hr"></div>
@@ -121,4 +184,5 @@ function openInCrm() {
 <style scoped>
 .cust-kv{margin-top:8px;padding-top:6px;border-top:1px solid var(--bd2)}
 .cust-jump{width:100%;margin-top:9px}
+.cust-convert{width:100%;margin-top:8px}
 </style>

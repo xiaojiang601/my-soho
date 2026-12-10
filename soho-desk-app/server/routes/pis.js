@@ -10,6 +10,7 @@ import { langLabel } from '../services/lang.js';
 import { resolveDocLang, dirOf } from '../services/quoteSheet.js';
 import { htmlToPdf, sendPdf } from '../services/pdf/render.js';
 import { MILESTONE_KEYS } from '../db/migrate.js';
+import { atOf, stampFor } from '../services/timeline.js';
 
 /** 新 PI 的执行节点：全部为空，等业务推进时逐个打点 */
 const emptyMilestones = () => MILESTONE_KEYS.map((m) => ({ key: m.key, date: '', note: '' }));
@@ -20,7 +21,7 @@ export function registerPiRoutes(app) {
     const items = (b.items || []).filter((i) => i.d || num(i.q) || num(i.u));
     if (!items.length) return fail(res, 400, '至少填写一行明细');
     const p = {
-      id: uid('p'), receipts: [], owner: b.owner || db().owner,
+      id: uid('p'), receipts: [], owner: b.owner || db().owner, createdAt: stampFor(b.date || today()).at,
       no: b.no || `PI-${today().replace(/-/g, '')}-${String(db().pis.length + 1).padStart(2, '0')}`,
       custId: b.custId || '', date: b.date || today(),
       lang: b.lang || '',
@@ -106,7 +107,10 @@ export function registerPiRoutes(app) {
     const a = num(req.body?.a);
     if (!(a > 0)) return fail(res, 400, '收款金额需大于 0');
     p.receipts ||= [];
-    p.receipts.push({ d: req.body.d || today(), a });
+    const raw = String(req.body.d || '');
+    const d = raw.slice(0, 10) || today();
+    const stamp = raw.slice(11, 19);
+    p.receipts.push({ d, a, at: stamp ? atOf(d, stamp) : stampFor(d).at });
     const st = payStatus(p);
     if (st === '已付清' && p.order !== '已完成') p.order = '待发货';
     touch();

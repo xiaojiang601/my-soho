@@ -6,6 +6,7 @@ import { createCustomer, updateCustomer, deleteCustomer } from '../../api/custom
 import { loadState, loadDashboard, store } from '../../stores/app.js';
 import { toast, confirmDelete } from '../../utils/dialog.js';
 import { STAGES, TZ_LIST } from '../../utils/constants.js';
+import { COUNTRIES, citiesOf } from '../../utils/geo.js';
 import { todayStr, addDays } from '../../utils/date.js';
 
 const props = defineProps({
@@ -30,6 +31,22 @@ const form = ref({
 });
 
 const LEVELS = ['A', 'B', 'C'];
+
+/** 国家 / 城市只从字典选；老数据里的非字典值补成临时选项，避免编辑时显示空白或丢值 */
+const countryOptions = computed(() => {
+  const v = form.value.country;
+  if (!v || COUNTRIES.some((o) => o.value === v)) return COUNTRIES;
+  return [{ value: v, label: `${v}（历史数据）` }, ...COUNTRIES];
+});
+const cityOptions = computed(() => {
+  const list = citiesOf(form.value.country);
+  const v = form.value.city;
+  if (!v || list.some((o) => o.value === v)) return list;
+  return [{ value: v, label: `${v}（历史数据）` }, ...list];
+});
+function onCountryChange() {
+  form.value.city = '';
+}
 
 /** 节奏留空（0）表示跟随设置页的默认值，这里给出当前默认供参考 */
 const stageCadence = computed(() => store.state.settings.cadence?.[form.value.stage]);
@@ -80,8 +97,18 @@ async function remove() {
       <div class="field"><label>联系人</label><el-input v-model="form.name" placeholder="Sarah Whitfield" /></div>
     </div>
     <div class="f3">
-      <div class="field"><label>国家</label><el-input v-model="form.country" placeholder="USA" /></div>
-      <div class="field"><label>城市</label><el-input v-model="form.city" placeholder="Chicago" /></div>
+      <div class="field">
+        <label>国家</label>
+        <el-select v-model="form.country" filterable placeholder="选择国家" @change="onCountryChange">
+          <el-option v-for="o in countryOptions" :key="o.value" :label="o.label" :value="o.value" />
+        </el-select>
+      </div>
+      <div class="field">
+        <label>城市</label>
+        <el-select v-model="form.city" filterable :disabled="!form.country" placeholder="先选国家，再选城市">
+          <el-option v-for="o in cityOptions" :key="o.value" :label="o.label" :value="o.value" />
+        </el-select>
+      </div>
       <div class="field">
         <label>时区</label>
         <el-select v-model="form.tz" filterable>

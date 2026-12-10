@@ -7,6 +7,7 @@ import { loadState, loadDashboard } from '../../stores/app.js';
 import { toast } from '../../utils/dialog.js';
 import { STAGES } from '../../utils/constants.js';
 import { todayStr, addDays, localClock, bestSendBJ } from '../../utils/date.js';
+import { countryLabel } from '../../utils/geo.js';
 
 const props = defineProps({ customer: { type: Object, required: true } });
 const emit = defineEmits(['close', 'saved']);
@@ -31,9 +32,9 @@ async function save() {
 </script>
 
 <template>
-  <BaseModal :title="'记录跟进 · ' + (customer.company || '')" ok-text="保存跟进" @close="emit('close')" @ok="save">
+  <BaseModal :title="'记录跟进 · ' + (customer.name || customer.company || '')" ok-text="保存跟进" @close="emit('close')" @ok="save">
     <div class="tiny" style="margin-bottom:10px">
-      {{ customer.name }} · {{ customer.country }} 当地 {{ localClock(customer.tz) }} · 建议北京时间
+      {{ customer.name }} · {{ countryLabel(customer.country) }} 当地 {{ localClock(customer.tz) }} · 建议北京时间
       {{ bestSendBJ(customer.tz) }} 发送
     </div>
     <div class="field">

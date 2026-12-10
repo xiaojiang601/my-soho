@@ -5,7 +5,7 @@ import BaseModal from '../common/BaseModal.vue';
 import { addReceipt } from '../../api/pis.js';
 import { loadState, loadDashboard } from '../../stores/app.js';
 import { toast } from '../../utils/dialog.js';
-import { todayStr } from '../../utils/date.js';
+import { nowStamp } from '../../utils/date.js';
 import { money, fmtNum } from '../../utils/format.js';
 import { piTotal, piPaid } from '../../utils/trade.js';
 
@@ -13,7 +13,7 @@ const props = defineProps({ pi: { type: Object, required: true } });
 const emit = defineEmits(['close', 'saved']);
 
 const gap = () => piTotal(props.pi) - piPaid(props.pi);
-const form = ref({ a: Math.max(0, Number(gap().toFixed(2))), d: todayStr() });
+const form = ref({ a: Math.max(0, Number(gap().toFixed(2))), d: nowStamp() });
 
 const fillDeposit = () => { form.value.a = Number((piTotal(props.pi) * (props.pi.deposit || 0) / 100).toFixed(2)); };
 const fillRest = () => { form.value.a = Number(gap().toFixed(2)); };
@@ -47,8 +47,8 @@ async function save() {
         <el-input-number v-model="form.a" :controls="false" :min="0" :step="0.01" :precision="2" :value-on-clear="0" />
       </div>
       <div class="field">
-        <label>到账日期</label>
-        <el-date-picker v-model="form.d" type="date" value-format="YYYY-MM-DD" :clearable="false" />
+        <label>到账时间</label>
+        <el-date-picker v-model="form.d" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" :clearable="false" />
       </div>
     </div>
     <div class="tiny">
