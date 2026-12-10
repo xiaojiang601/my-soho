@@ -40,3 +40,9 @@ Thumbs.db
 # 临时文件
 *.tmp
 *.bak
+
+# 运行时数据库（含 API Key，不入库；仅保留 db.json 演示数据）
+soho-desk-app/data/db.sqlite
+soho-desk-app/data/db.sqlite-shm
+soho-desk-app/data/db.sqlite-wal
+soho-desk-app/data/db.json.imported-*
