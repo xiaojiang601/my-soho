@@ -14,6 +14,7 @@ import { STAGES } from '../utils/constants.js';
 import { localClock, inContactWindow, todayStr, diffDays } from '../utils/date.js';
 import { initials } from '../utils/format.js';
 import { stageClass, tagType, followDue } from '../utils/status.js';
+import { countryLabel, cityLabel } from '../utils/geo.js';
 
 const kw = ref('');
 const stage = ref('全部');
@@ -79,7 +80,7 @@ onMounted(() => {
   if (!f?.customerId) return;
   const c = store.state.customers.find((x) => x.id === f.customerId);
   if (!c) return;
-  kw.value = c.company || c.name || '';
+  kw.value = c.name || c.company || '';
   stage.value = '全部';
   who.value = '全部';
   if (f.openTimeline) { target.value = c; showTimeline.value = true; }
@@ -107,10 +108,10 @@ onMounted(() => {
           <el-table-column label="客户" min-width="230">
             <template #default="{ row: c }">
               <div class="person">
-                <div class="av">{{ initials(c.company || c.name) }}</div>
+                <div class="av">{{ initials(c.name || c.company) }}</div>
                 <div>
-                  <div class="name link" :title="'查看跟进轨迹'" @click="openTimeline(c)">{{ c.company }}</div>
-                  <div class="tiny">{{ c.name }} · {{ c.email || '无邮箱' }}{{ c.phone ? ' · ' + c.phone : '' }}</div>
+                  <div class="name link" :title="'查看跟进轨迹'" @click="openTimeline(c)">{{ c.name || c.company || '未命名客户' }}</div>
+                  <div class="tiny">{{ [c.company, c.email || '无邮箱', c.phone].filter(Boolean).join(' · ') }}</div>
                 </div>
               </div>
             </template>
@@ -118,9 +119,9 @@ onMounted(() => {
 
           <el-table-column label="国家 / 时区" min-width="170">
             <template #default="{ row: c }">
-              {{ c.country }}
+              {{ countryLabel(c.country) }}
               <div class="tiny">
-                {{ c.city }} · {{ c.tz >= 0 ? 'UTC+' : 'UTC' }}{{ c.tz }} · 当地 {{ localClock(c.tz) }}
+                {{ cityLabel(c.country, c.city) }} · {{ c.tz >= 0 ? 'UTC+' : 'UTC' }}{{ c.tz }} · 当地 {{ localClock(c.tz) }}
                 <span v-if="inContactWindow(c.tz)" style="color:var(--ok)">联络窗口</span>
               </div>
             </template>

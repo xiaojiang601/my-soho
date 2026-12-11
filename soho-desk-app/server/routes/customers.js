@@ -3,8 +3,8 @@
 import { db, uid, nowISO, touch } from '../db/index.js';
 import { ok, fail, wrap } from '../lib/http.js';
 import { num } from '../lib/money.js';
-import { locParts, today, addDays, diffDays as daysBetween } from '../lib/time.js';
-import { newLog, custTimeline } from '../services/timeline.js';
+import { today, addDays, diffDays as daysBetween } from '../lib/time.js';
+import { newLog, stampFor, custTimeline } from '../services/timeline.js';
 import { cadenceOf } from '../services/todos.js';
 
 export function registerCustomerRoutes(app) {
@@ -112,11 +112,10 @@ export function registerCustomerRoutes(app) {
     const { text, date } = req.body || {};
     if (typeof text === 'string' && text.trim()) l.x = text.trim();
     if (date && date !== l.d) {
-      const lt = locParts(nowISO());
-      l.d = date;
-      const sameDay = date === lt.date;
-      l.at = sameDay ? nowISO() : `${date}T09:00:00.000Z`;
-      l.t = sameDay ? lt.time : '';
+      const s = stampFor(date);
+      l.d = s.d;
+      l.at = s.at;
+      l.t = s.t;
     }
     touch();
     return ok(res, c);

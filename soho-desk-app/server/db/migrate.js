@@ -85,6 +85,9 @@ export function migrate(db) {
 
   // 旧报价记录补 items / 单号 / 条款，供报价单打印
   db.quotes.forEach((q, i) => {
+    // 老报价只有日期，补 00:00:00 让列表和轨迹显示同一套时间，不再落假时刻
+    const raw = String(q.date || '');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) { q.date = `${raw} 00:00:00`; mark(); }
     if (!Array.isArray(q.items) || !q.items.length) {
       q.items = [{ d: q.product || '未命名', q: Number(q.qty) || 0, u: Number(q.price) || 0 }];
       mark();

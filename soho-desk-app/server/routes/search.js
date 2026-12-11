@@ -16,6 +16,7 @@ import { db } from '../db/index.js';
 import { ok, wrap } from '../lib/http.js';
 import { num, piTotal, piPaid } from '../lib/money.js';
 import { tsDay } from '../lib/time.js';
+import { countryLabel } from '../lib/geo.js';
 
 const LIMIT_PER_GROUP = 6;
 
@@ -69,8 +70,8 @@ export function registerSearchRoutes(app) {
             + score(c.notes, kw, 2);
           return s > 0 ? {
             s, id: c.id, type: 'customer',
-            title: c.company || c.name,
-            sub: [c.name, c.country, c.stage, c.owner].filter(Boolean).join(' · '),
+            title: c.name || c.company,
+            sub: [c.name, countryLabel(c.country), c.stage, c.owner].filter(Boolean).join(' · '),
             text: excerpt(`${c.company} ${c.name} ${c.notes || ''}`, kw),
             link: { route: 'crm', focus: { customerId: c.id } },
           } : null;
@@ -149,7 +150,7 @@ export function registerSearchRoutes(app) {
           if (s <= 0) return;
           hits.push({
             s, id: l.id, type: 'log',
-            title: c.company || c.name,
+            title: c.name || c.company,
             sub: `跟进记录 · ${l.d || ''}`,
             text: excerpt(l.x, kw),
             link: { route: 'crm', focus: { customerId: c.id, openTimeline: true } },
