@@ -6,6 +6,8 @@
  *  - 必须有 HS 编码、原产国、毛净重、体积、箱数
  *  - 装箱单不含价格，发票不含包装细节；两份单据的总箱数/总重量必须能对上
  *  - 数据全部来自 PI + 客户档案，不手工重录，从源头上避免两份单据打架
+ *  - 收货人 / 通知方 / 唛头 / HS / 付款条件 / 目的港：PI 没填就用客户档案
+ *    的「单证默认值」（客户表单里承诺自动带入的那一组），仍缺才显示 —
  */
 
 import { esc, money, or, htmlDoc } from './doc.js';
@@ -43,9 +45,15 @@ function missingWarn(pk) {
   return `<div class="ci-warn">以下字段为空，报关或银行审单可能被退：${miss.join('、')}。请在 PI 的「包装与单证」里补齐。</div>`;
 }
 
-function partiesBlock(seller, cust, consignee, notify, withNotify) {
+/**
+ * 发货人 / 收货人 / 通知方。
+ * 收货人优先用客户档案里可整段粘贴的「Consignee 默认值」（含完整地址），
+ * 没录才退回公司名 + 城市 + 国家的拼接；通知方默认值/留空 → SAME AS CONSIGNEE。
+ * CI 与 PL 都展示——报关和银行审单都要核对这两项。
+ */
+function partiesBlock(seller, cust, consignee, notify) {
   const c = cust?.doc || {};
-  const cons = consignee || [cust?.company, cust?.city, cust?.country].filter(Boolean).join(', ');
+  const cons = consignee || c.consignee || [cust?.company, cust?.city, cust?.country].filter(Boolean).join(', ');
   const notifyText = notify || c.notify || 'SAME AS CONSIGNEE';
   return `
 <div class="ci-parties">
@@ -57,11 +65,33 @@ function partiesBlock(seller, cust, consignee, notify, withNotify) {
     <b>Consignee</b>
     <span dir="auto">${esc(or(cons))}</span>
   </div>
-  ${withNotify ? `<div>
+  <div>
     <b>Notify Party</b>
-    <span dir="auto">${esc(notifyText)}</span>
-  </div>` : ''}
+    <span dir="auto">${esc(or(notifyText, 'SAME AS CONSIGNEE'))}</span>
+  </div>
 </div>`;
+}
+
+/** 唛头模板里的 {n} 换成实际总箱数；箱数没填就保留占位（missingWarn 会提示补箱数），不编造 */
+function expandMarks(marks, cartons) {
+  const s = String(marks || '');
+  if (!s.includes('{n}')) return s;
+  return cartons ? s.split('{n}').join(String(cartons)) : s;
+}
+
+/**
+ * 把客户档案「单证默认值」叠进包装数据：PI /本单留空的字段自动带入。
+ * 返回新的 pk 不改动原 packing；缺省提醒也按兜底后的值判断。
+ */
+function withDocDefaults(pi, cust, packing) {
+  const doc = cust?.doc || {};
+  const sd = pi?.shipDoc || {};
+  const pk = { ...(packing || {}) };
+  if (!String(pk.hsCode || '').trim()) pk.hsCode = doc.hsCode || '';
+  if (!String(pk.payment || '').trim()) pk.payment = sd.payment || doc.payment || '';
+  if (!String(pk.marks || '').trim()) pk.marks = doc.marks || '';
+  pk.marks = expandMarks(pk.marks, pk.cartons);
+  return pk;
 }
 
 /**
@@ -71,7 +101,7 @@ function partiesBlock(seller, cust, consignee, notify, withNotify) {
 export function commercialInvoiceHtml({ pi, cust = {}, seller = {}, total = 0, packing = {} }) {
   const cur = pi.cur || 'USD';
   const sd = pi.shipDoc || {};
-  const pk = packing || {};
+  const pk = withDocDefaults(pi, cust, packing);
 
   const rows = (pi.items || []).map((it, i) => `
       <tr>
@@ -101,7 +131,7 @@ export function commercialInvoiceHtml({ pi, cust = {}, seller = {}, total = 0, p
   <div class="ci-meta">
     <div><span>Invoice No.</span><b>${esc(or(pi.no))}</b></div>
     <div><span>Date</span>${esc(or(pi.date))}</div>
-    <div><span>Payment Terms</span>${esc(or(pk.payment || cust.doc?.payment, 'T/T'))}</div>
+    <div><span>Payment Terms</span>${esc(or(pk.payment, 'T/T'))}</div>
     <div><span>Incoterm</span>${esc(or(pi.incoterm))}</div>
   </div>
 </div>
@@ -135,7 +165,7 @@ ${missingWarn(pk)}
   <div>
     <b>Country of Origin</b> ${esc(or(pk.origin, 'CHINA'))}<br>
     <b>Port of Loading</b> ${esc(or(sd.portLoading, '—'))}<br>
-    <b>Port of Discharge</b> ${esc(or(sd.portDischarge, '—'))}<br>
+    <b>Port of Discharge</b> ${esc(or(sd.portDischarge || cust.doc?.port, '—'))}<br>
     <b>Vessel / Voyage</b> ${esc(or(sd.vessel, '—'))}<br>
     <b>B/L No.</b> ${esc(or(sd.blNo, '—'))}
   </div>
@@ -161,8 +191,7 @@ ${missingWarn(pk)}
  * @param {{pi:object, cust:object, seller:object, packing:object}} data
  */
 export function packingListHtml({ pi, cust = {}, seller = {}, packing = {} }) {
-  const sd = pi.shipDoc || {};
-  const pk = packing || {};
+  const pk = withDocDefaults(pi, cust, packing);
 
   // 逐行分箱：有每箱数量就按行拆，否则把总箱数放在合计行，避免编造数据
   const rows = (pi.items || []).map((it, i) => `
@@ -196,7 +225,7 @@ export function packingListHtml({ pi, cust = {}, seller = {}, packing = {} }) {
   </div>
 </div>
 
-${partiesBlock(seller, cust, null, null, true)}
+${partiesBlock(seller, cust)}
 
 <table class="ci-tbl">
   <thead>

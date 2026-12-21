@@ -5,8 +5,8 @@
  *
  * 自动滚动到底部由组件自己负责，新增消息时父组件不需要再传 ref。
  *
- * 设计取舍：图片用 el-image 带预览，语音用原生 audio（浏览器自带的够用、还能拖动进度），
- * 视频用 <video controls>；这些都不能 el- 化，否则交互反而更差。
+ * 设计取舍：图片用 el-image 带预览，语音用原生 audio 做底层播放、外面套自定义气泡
+ * （拖动/键盘定位、倍速、转文字），视频用 <video controls>；这些都不能 el- 化。
  */
 import { computed, nextTick, ref, watch } from 'vue';
 import { fmtTime } from '../../utils/date.js';
@@ -66,38 +66,55 @@ function mapLink(loc) {
   return `https://www.openstreetmap.org/?mlat=${loc.lat}&mlon=${loc.lng}#map=16/${loc.lat}/${loc.lng}`;
 }
 
-/* ---------------- 语音气泡：App 风格 ---------------- */
+/* ---------------- 语音气泡：可拖动的 App 风格播放器 ---------------- */
 
 /** 每条语音的独立播放状态（按消息 id 存，互不干扰） */
 const audioState = ref({});
+/** DOM 节点不用进响应式，只做事件目标 */
+const audioEls = {};
 /** 转写进度：哪些消息正在转文字 */
 const transcribing = ref({});
+/** 拖动进度 / 悬停预览 */
+const seeking = ref({});
+const hoverInfo = ref({});
 
-/** 拿到/刷新这条语音的的状态对象 */
+function setAudioEl(id, el) {
+  if (el) audioEls[id] = el;
+  else delete audioEls[id];
+}
+
+/** 拿到/刷新这条语音的状态对象 */
 function audioOf(m) {
   if (!audioState.value[m.id]) {
-    audioState.value[m.id] = { playing: false, cur: 0, dur: m.rec?.seconds || m.transcript?.seconds || 0 };
+    audioState.value[m.id] = {
+      playing: false,
+      cur: 0,
+      dur: m.rec?.seconds || m.transcript?.seconds || 0,
+      loading: true,
+      error: false,
+      rate: 1,
+    };
   }
   return audioState.value[m.id];
 }
 
-/** 波形条数固定，视觉上靠「播放进度高的条变亮」表达进度；当前没有频谱就不造假波形 */
-const BARS = 34;
+/** 波形仅表达进度，不假装是真实频谱 */
+const BARS = 30;
 
-/** 每根条的高度：用确定性伪随机（按消息 id + 索引），保证同一条语音每次渲染一致、不会闪 */
+/** 每根条的高度：按消息 id + 索引确定性生成，同一条语音每次渲染一致 */
 function barHeight(m, i) {
   let h = 0;
   const s = m.id + ':' + i;
   for (let k = 0; k < s.length; k++) h = (h * 31 + s.charCodeAt(k)) >>> 0;
-  const v = 0.24 + (h % 100) / 100 * 0.76;   // 0.24 ~ 1.0
-  return Math.round(6 + v * 22);              // 6 ~ 28px
+  const v = 0.24 + (h % 100) / 100 * 0.76;
+  return Math.round(6 + v * 22);
 }
 
-/** 当前这根条是否「已经播过」（按进度点亮） */
+/** 当前这根条是否已经播过 */
 function barLit(m, i) {
   const a = audioOf(m);
   if (!a.dur) return false;
-  return (i / BARS) <= (a.cur / a.dur);
+  return (i + 0.5) / BARS <= a.cur / a.dur;
 }
 
 function fmtSec(n) {
@@ -105,41 +122,112 @@ function fmtSec(n) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+function pctOf(m) {
+  const a = audioOf(m);
+  return a.dur ? Math.min(100, Math.max(0, (a.cur / a.dur) * 100)) : 0;
+}
+
+/** 同一时刻只允许一条语音在放 */
+function pauseOthers(id) {
+  Object.keys(audioEls).forEach((otherId) => {
+    if (otherId === id) return;
+    const el = audioEls[otherId];
+    if (el && !el.paused) el.pause();
+    const s = audioState.value[otherId];
+    if (s) s.playing = false;
+  });
+}
+
 function toggleAudio(m) {
   const a = audioOf(m);
-  const el = document.querySelector(`audio[data-mid="${m.id}"]`);
+  const el = audioEls[m.id];
   if (!el) return;
   if (a.playing) { el.pause(); return; }
-  // 停掉别的语音：同一时刻只允许一条在放
-  Object.keys(audioState.value).forEach((id) => {
-    if (id !== m.id && audioState.value[id].playing) {
-      const o = document.querySelector(`audio[data-mid="${id}"]`);
-      o?.pause();
-      audioState.value[id].playing = false;
-    }
+  if (a.error) { a.error = false; el.load(); }
+  pauseOthers(m.id);
+  el.playbackRate = a.rate;
+  el.play().then(() => { a.loading = false; a.error = false; }).catch(() => {
+    a.loading = false;
+    a.error = true;
+    toast('语音播放失败，点播放键重试', 'error');
   });
-  el.play().catch(() => {});
 }
 
 function onAudioEvent(m, e) {
   const a = audioOf(m);
   const el = e.target;
   if (e.type === 'loadedmetadata' || e.type === 'durationchange') {
-    if (Number.isFinite(el.duration) && el.duration > 1) a.dur = el.duration;
+    if (Number.isFinite(el.duration) && el.duration > 0) a.dur = el.duration;
+    a.loading = false;
   }
   if (e.type === 'timeupdate') a.cur = el.currentTime;
-  if (e.type === 'play') a.playing = true;
-  if (e.type === 'pause' || e.type === 'ended') { a.playing = false; if (e.type === 'ended') a.cur = 0; }
+  if (e.type === 'play') { a.playing = true; a.loading = false; }
+  if (e.type === 'waiting' || e.type === 'loadstart') a.loading = true;
+  if (e.type === 'playing' || e.type === 'canplay') a.loading = false;
+  if (e.type === 'pause') a.playing = false;
+  if (e.type === 'ended') { a.playing = false; a.cur = 0; }
+  if (e.type === 'error') { a.loading = false; a.error = true; }
 }
 
-/** 进度点击：按点击位置跳转 */
-function seekAudio(m, e) {
-  const el = document.querySelector(`audio[data-mid="${m.id}"]`);
+function seekAt(m, e) {
+  const el = audioEls[m.id];
   const a = audioOf(m);
   if (!el || !a.dur) return;
   const rect = e.currentTarget.getBoundingClientRect();
+  if (!rect.width) return;
   const p = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-  el.currentTime = p * a.dur;
+  a.cur = p * a.dur;
+  el.currentTime = a.cur;
+}
+
+function onSeekDown(m, e) {
+  seeking.value[m.id] = true;
+  try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* 某些浏览器/触屏不支持 */ }
+  seekAt(m, e);
+}
+
+function onSeekMove(m, e) {
+  const a = audioOf(m);
+  if (!a.dur) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const p = rect.width ? Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) : 0;
+  hoverInfo.value[m.id] = { pct: p * 100, t: p * a.dur };
+  if (seeking.value[m.id]) seekAt(m, e);
+}
+
+function onSeekUp(m, e) {
+  if (!seeking.value[m.id]) return;
+  seeking.value[m.id] = false;
+  try { e.currentTarget.releasePointerCapture?.(e.pointerId); } catch { /* 捕获可能已自动释放 */ }
+  seekAt(m, e);
+}
+
+function onSeekLeave(m) {
+  if (!seeking.value[m.id]) hoverInfo.value[m.id] = null;
+}
+
+function onSeekKey(m, e) {
+  const el = audioEls[m.id];
+  const a = audioOf(m);
+  if (!el || !a.dur) return;
+  const step = e.shiftKey ? 10 : 5;
+  let t = a.cur;
+  if (e.key === 'ArrowLeft') t -= step;
+  else if (e.key === 'ArrowRight') t += step;
+  else if (e.key === 'Home') t = 0;
+  else if (e.key === 'End') t = a.dur;
+  else return;
+  e.preventDefault();
+  a.cur = Math.min(a.dur, Math.max(0, t));
+  el.currentTime = a.cur;
+}
+
+function cycleRate(m) {
+  const a = audioOf(m);
+  const rates = [1, 1.5, 2];
+  a.rate = rates[(rates.indexOf(a.rate) + 1) % rates.length];
+  const el = audioEls[m.id];
+  if (el) el.playbackRate = a.rate;
 }
 
 async function doTranscribe(m) {
@@ -154,7 +242,7 @@ async function doTranscribe(m) {
   }
 }
 
-/** 折叠的转写文字：hover/点开看全部 */
+/** 折叠的转写文字：点开看全部 */
 const openTranscript = ref({});
 function toggleTranscript(m) { openTranscript.value[m.id] = !openTranscript.value[m.id]; }
 
@@ -209,45 +297,61 @@ const reactFor = computed(() => (m) => (props.canReact && m.dir === 'in' && m.ch
             <div v-if="m.caption" class="cap">{{ m.caption }}</div>
           </template>
 
-          <!-- 语音：App 风格气泡（播放键 + 波形 + 时长 + 转文字） -->
+          <!-- 语音：可拖动进度的 App 风格气泡 -->
           <template v-else-if="m.kind === 'audio'">
             <div v-if="hasMedia(m)" class="voice-wrap">
-              <div class="voice-card" :class="{ playing: audioOf(m).playing }">
-                <button class="vc-play" :title="audioOf(m).playing ? '暂停' : '播放'" @click="toggleAudio(m)">
-                  <span v-if="audioOf(m).playing" class="vc-pause"><i></i><i></i></span>
+              <div class="voice-card" :class="{ playing: audioOf(m).playing, error: audioOf(m).error }">
+                <button class="vc-play" :title="audioOf(m).error ? '重试播放' : audioOf(m).playing ? '暂停' : '播放'" @click="toggleAudio(m)">
+                  <span v-if="audioOf(m).loading" class="vc-loading"></span>
+                  <span v-else-if="audioOf(m).playing" class="vc-pause"><i></i><i></i></span>
                   <span v-else class="vc-tri"></span>
                 </button>
-                <div class="vc-mid" @click="seekAudio(m, $event)">
+                <div
+                  class="vc-mid" role="slider" tabindex="0"
+                  :aria-valuemin="0" :aria-valuemax="Math.round(audioOf(m).dur || 0)"
+                  :aria-valuenow="Math.round(audioOf(m).cur)"
+                  :aria-label="`语音进度 ${fmtSec(audioOf(m).cur)} / ${fmtSec(audioOf(m).dur)}`"
+                  @pointerdown="onSeekDown(m, $event)" @pointermove="onSeekMove(m, $event)"
+                  @pointerup="onSeekUp(m, $event)" @pointercancel="onSeekUp(m, $event)"
+                  @pointerleave="onSeekLeave(m)" @keydown="onSeekKey(m, $event)"
+                >
                   <div class="vc-bars">
                     <span
                       v-for="i in BARS" :key="i" class="vc-bar"
                       :class="{ lit: barLit(m, i - 1) }"
                       :style="{ height: barHeight(m, i - 1) + 'px' }"
                     ></span>
+                    <span class="vc-thumb" :style="{ left: pctOf(m) + '%' }"></span>
                   </div>
                   <div class="vc-time">
-                    <span>{{ audioOf(m).playing ? fmtSec(audioOf(m).cur) : '0:00' }}</span>
+                    <span>{{ fmtSec(audioOf(m).cur) }}</span>
                     <span>{{ fmtSec(audioOf(m).dur) }}</span>
                   </div>
+                  <span v-if="hoverInfo[m.id]" class="vc-hover" :style="{ left: hoverInfo[m.id].pct + '%' }">{{ fmtSec(hoverInfo[m.id].t) }}</span>
                 </div>
-                <span class="vc-mic">🎙</span>
+                <button class="vc-rate" title="切换播放速度" @click="cycleRate(m)">{{ audioOf(m).rate }}×</button>
               </div>
               <audio
-                :data-mid="m.id" :src="srcOf(m)" preload="metadata"
+                :ref="(el) => setAudioEl(m.id, el)" class="vc-audio" :src="srcOf(m)" preload="metadata"
                 @loadedmetadata="onAudioEvent(m, $event)" @durationchange="onAudioEvent(m, $event)"
                 @timeupdate="onAudioEvent(m, $event)" @play="onAudioEvent(m, $event)"
+                @playing="onAudioEvent(m, $event)" @waiting="onAudioEvent(m, $event)"
+                @canplay="onAudioEvent(m, $event)" @loadstart="onAudioEvent(m, $event)"
                 @pause="onAudioEvent(m, $event)" @ended="onAudioEvent(m, $event)"
+                @error="onAudioEvent(m, $event)"
               ></audio>
 
-              <div v-if="m.transcript?.text" class="vc-text" @click="toggleTranscript(m)" :title="openTranscript[m.id] ? '点击收起' : '点击展开全文'">
+              <div v-if="audioOf(m).error" class="vc-error">播放失败，点播放键重试</div>
+
+              <div v-if="m.transcript?.text" class="vc-text" :class="{ open: openTranscript[m.id] }" @click="toggleTranscript(m)" :title="openTranscript[m.id] ? '点击收起' : '点击展开全文'">
                 <span class="tag">转文字</span>
                 <span class="vc-text-body" :class="{ clamp: !openTranscript[m.id] }">{{ m.transcript.text }}</span>
+                <span class="vc-text-hint">{{ openTranscript[m.id] ? '收起' : '展开' }}</span>
               </div>
               <button
-                v-else class="tbtn vc-tr"
-                :disabled="transcribing[m.id]"
-                @click="doTranscribe(m)"
-              >{{ transcribing[m.id] ? '转写中…' : '📝 转成文字' }}</button>
+                v-else class="vc-tr" :class="{ busy: transcribing[m.id] }"
+                :disabled="transcribing[m.id]" @click="doTranscribe(m)"
+              >{{ transcribing[m.id] ? '转写中…' : '转成文字' }}</button>
             </div>
             <div v-else class="media-miss">［语音消息］暂时取不到文件</div>
           </template>
@@ -342,41 +446,73 @@ const reactFor = computed(() => (m) => (props.canReact && m.dir === 'in' && m.ch
 .media-miss{ font-size:12.5px; color:var(--mut); padding:4px 0 }
 .media-video{ max-width:320px; width:100%; border-radius:8px; display:block }
 
-/* ---- App 风格语音气泡：白卡 / 圆角大 / 播键主色 / 波形 / 时长 ---- */
-.voice-wrap{ display:flex; flex-direction:column; gap:6px }
+/* ---- 语音播放器：进度可拖 / 可键盘定位 / 悬停看时间 ---- */
+.voice-wrap{ display:flex; flex-direction:column; gap:6px; width:max-content; max-width:100% }
 .voice-card{
   display:flex; align-items:center; gap:10px;
-  min-width:230px; max-width:300px; padding:10px 12px;
+  min-width:248px; max-width:320px; padding:9px 12px;
   background:#fff; border:1px solid #e4e8ee; border-radius:16px; border-bottom-right-radius:6px;
-  box-shadow:0 1px 3px rgba(18,28,45,.06);
+  box-shadow:0 1px 3px rgba(18,28,45,.06); transition:box-shadow .15s;
 }
-/* 我方语音用绿色系，更贴合 WhatsApp「我这侧」气泡 */
+.voice-card:hover{ box-shadow:0 3px 10px rgba(18,28,45,.11) }
 .msg.out .voice-card{ background:#e9f7ef; border-color:#cfe8d8; border-bottom-right-radius:16px; border-bottom-left-radius:6px }
+.voice-card.error{ border-color:#e7c3bf }
+.vc-audio{ display:none }
 .vc-play{
-  flex:0 0 40px; width:40px; height:40px; border-radius:50%; border:0; cursor:pointer;
+  flex:0 0 38px; width:38px; height:38px; border-radius:50%; border:0; cursor:pointer;
   background:var(--el-color-primary,#2f6db5); color:#fff; display:flex; align-items:center; justify-content:center;
-  box-shadow:0 2px 6px rgba(47,109,181,.35); transition:transform .12s;
+  box-shadow:0 2px 6px rgba(47,109,181,.35); transition:transform .12s,box-shadow .12s;
 }
 .vc-play:hover{ transform:scale(1.05) }
+.vc-play:active{ transform:scale(.94) }
 .msg.out .vc-play{ background:#22a15c; box-shadow:0 2px 6px rgba(34,161,92,.35) }
 .vc-tri{ display:block; width:0; height:0; border-left:11px solid #fff; border-top:7px solid transparent; border-bottom:7px solid transparent; margin-left:2px }
 .vc-pause{ display:flex; gap:4px }
 .vc-pause i{ width:3px; height:14px; background:#fff; border-radius:2px }
-.vc-mid{ flex:1; min-width:0; cursor:pointer }
-.vc-bars{ display:flex; align-items:center; gap:2.5px; height:28px }
+.vc-loading{ width:14px; height:14px; border:2px solid rgba(255,255,255,.45); border-top-color:#fff; border-radius:50%; animation:vc-spin .7s linear infinite }
+@keyframes vc-spin{ to{ transform:rotate(360deg) } }
+.vc-mid{ flex:1; min-width:0; position:relative; cursor:pointer; touch-action:none; outline:none }
+.vc-mid:focus-visible{ box-shadow:0 0 0 2px rgba(47,109,181,.35); border-radius:6px }
+.vc-bars{ position:relative; display:flex; align-items:center; gap:2px; height:28px }
 .vc-bar{ width:3px; border-radius:2px; background:#cdd6e0; flex:0 0 3px; transition:background .15s }
-.vc-bar.lit{ background:var(--el-color-primary,#2f6db5) }
+.msg.out .vc-bar{ background:#bcdcc9 }
+.vc-bar.lit{ background:#5b7fa6 }
 .msg.out .vc-bar.lit{ background:#1f8f4f }
+.vc-thumb{
+  position:absolute; top:50%; width:8px; height:8px; border-radius:50%;
+  background:var(--el-color-primary,#2f6db5); box-shadow:0 0 0 2px #fff;
+  transform:translate(-50%,-50%); pointer-events:none; transition:left .08s linear;
+}
+.msg.out .vc-thumb{ background:#1f8f4f }
 .vc-time{ display:flex; justify-content:space-between; font-size:10.5px; color:var(--mut); margin-top:1px; font-variant-numeric:tabular-nums }
-.vc-mic{ font-size:13px; opacity:.55 }
+.vc-hover{
+  position:absolute; top:-20px; transform:translateX(-50%);
+  background:#14202c; color:#fff; font-size:10px; line-height:16px; padding:0 5px; border-radius:4px;
+  pointer-events:none; white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.vc-rate{
+  flex:0 0 auto; border:0; background:transparent; color:var(--mut);
+  font-size:11px; cursor:pointer; padding:3px 4px; border-radius:5px;
+}
+.vc-rate:hover{ background:rgba(20,32,44,.06); color:var(--ink) }
+.msg.out .vc-rate{ color:#3d6b53 }
+.vc-error{ font-size:11.5px; color:var(--dan) }
 .vc-text{
   display:flex; align-items:flex-start; gap:6px; font-size:12.5px; line-height:1.5;
   background:#f4f8fb; border:1px solid #e3ecf4; border-radius:10px; padding:7px 9px; cursor:pointer;
+  transition:background .15s;
 }
+.vc-text:hover,.vc-text.open{ background:#eef4fa }
 .vc-text .tag{ flex:0 0 auto; font-size:10.5px; padding:0 5px; border-radius:4px; background:#e0ecf7; color:#3a6a99; margin-top:1px }
-.vc-text-body.clamp{ display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden }
+.vc-text-body{ flex:1; min-width:0 }
+.vc-text-body.clamp{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.vc-text-hint{ flex:0 0 auto; font-size:11px; color:var(--mut); margin-top:1px }
 .vc-tr{ align-self:flex-start; border:0; background:none; color:#2f6db5; cursor:pointer; font-size:12px; padding:0 2px }
-.vc-tr:disabled{ opacity:.5; cursor:default }
+.vc-tr.busy::before{
+  content:''; display:inline-block; width:9px; height:9px; margin-right:5px; vertical-align:-1px;
+  border:1.5px solid rgba(47,109,181,.35); border-top-color:#2f6db5; border-radius:50%; animation:vc-spin .7s linear infinite;
+}
+.vc-tr:disabled{ opacity:.65; cursor:default }
 .cap{ margin-top:6px }
 
 .file-card,.loc-card{ display:flex; align-items:center; gap:10px; min-width:200px; max-width:300px;

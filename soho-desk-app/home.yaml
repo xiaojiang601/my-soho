@@ -1,0 +1,270 @@
+- generic [ref=e25]:
+  - complementary [ref=e26]:
+    - generic [ref=e27]:
+      - img "公司标记" [ref=e28]
+      - generic [ref=e29]:
+        - generic [ref=e30]: SOHO 外贸工作台
+        - generic [ref=e31]: Trade Pilot Desk v2
+    - navigation [ref=e32]:
+      - button "◧ 业务看板" [ref=e33] [cursor=pointer]:
+        - generic [ref=e34]: ◧
+        - generic [ref=e35]: 业务看板
+      - button "☑ 待办中心 7" [ref=e36] [cursor=pointer]:
+        - generic [ref=e37]: ☑
+        - generic [ref=e38]: 待办中心
+        - generic [ref=e39]: "7"
+      - button "◎ 客户跟进" [ref=e40] [cursor=pointer]:
+        - generic [ref=e41]: ◎
+        - generic [ref=e42]: 客户跟进
+      - button "▤ PI 与收汇" [ref=e43] [cursor=pointer]:
+        - generic [ref=e44]: ▤
+        - generic [ref=e45]: PI 与收汇
+      - button "⇄ 报价与汇率" [ref=e46] [cursor=pointer]:
+        - generic [ref=e47]: ⇄
+        - generic [ref=e48]: 报价与汇率
+      - button "▣ 收件箱" [ref=e49] [cursor=pointer]:
+        - generic [ref=e50]: ▣
+        - generic [ref=e51]: 收件箱
+      - button "⚙ 设置与备份" [ref=e52] [cursor=pointer]:
+        - generic [ref=e53]: ⚙
+        - generic [ref=e54]: 设置与备份
+    - generic [ref=e55]:
+      - generic [ref=e56]: 实时推送已连接
+      - text: 本地 SQLite 存储
+    - button "‹ 收起菜单" [ref=e59] [cursor=pointer]:
+      - generic [ref=e60]: ‹
+      - generic [ref=e61]: 收起菜单
+  - main [ref=e62]:
+    - generic [ref=e63]:
+      - generic [ref=e64]:
+        - heading "业务看板" [level=1] [ref=e65]
+        - generic [ref=e66]: 今日待办、在手订单、毛利与应收账龄
+      - generic [ref=e67]:
+        - button "⌕ 搜索客户、PI、报价、消息 ⌘ K" [ref=e68] [cursor=pointer]:
+          - generic [ref=e69]: ⌕
+          - generic [ref=e70]: 搜索客户、PI、报价、消息
+          - generic [ref=e71]: ⌘ K
+        - button "☑ 待办 3" [ref=e72] [cursor=pointer]:
+          - generic [ref=e73]: ☑
+          - text: 待办
+          - generic [ref=e74]: "3"
+        - generic [ref=e75]: 操作人
+        - generic [ref=e77] [cursor=pointer]:
+          - generic:
+            - combobox [ref=e79]
+            - generic [ref=e80]: 我
+        - generic "登录账号：admin" [ref=e85]: admin
+        - button "退出" [ref=e86] [cursor=pointer]
+    - generic [ref=e88]:
+      - generic [ref=e89]:
+        - generic [ref=e90]: 当前是示例数据（客户 / PI / 会话 / 消息），用于先看结构。真实使用前可在「设置与备份」一键清空。
+        - button "去设置" [ref=e91] [cursor=pointer]
+      - generic [ref=e93]:
+        - generic [ref=e94]:
+          - heading "今日待办" [level=3] [ref=e95]
+          - generic [ref=e96]: 3 紧急 · 3 逼近 · 共 7 条
+        - generic [ref=e98]:
+          - button "◎ Lucas Almeida · 该跟进了 计划跟进日逾期 4 天 ›" [ref=e99] [cursor=pointer]:
+            - generic "跟进" [ref=e100]: ◎
+            - generic [ref=e101]:
+              - generic [ref=e102]: Lucas Almeida · 该跟进了
+              - generic [ref=e104]: 计划跟进日逾期 4 天
+            - generic [ref=e105]: ›
+          - button "▤ PI-20261110-04 · 交期已过 交期 2026-12-08，逾期 3 天；当前状态「待确认」 ›" [ref=e106] [cursor=pointer]:
+            - generic "交期" [ref=e107]: ▤
+            - generic [ref=e108]:
+              - generic [ref=e109]: PI-20261110-04 · 交期已过
+              - generic [ref=e111]: 交期 2026-12-08，逾期 3 天；当前状态「待确认」
+            - generic [ref=e112]: ›
+          - button "¥ PI-20261110-04 · 还有 USD 11280.00 没收到 ¥81,216.00 交期已过 3 天仍未付清，发货前必须结清 ›" [ref=e113] [cursor=pointer]:
+            - generic "收款" [ref=e114]: ¥
+            - generic [ref=e115]:
+              - generic [ref=e116]:
+                - generic [ref=e117]: PI-20261110-04 · 还有 USD 11280.00 没收到
+                - generic [ref=e118]: ¥81,216.00
+              - generic [ref=e119]: 交期已过 3 天仍未付清，发货前必须结清
+            - generic [ref=e120]: ›
+          - button "◎ Sarah Whitfield · 该跟进了 计划跟进日逾期 1 天 ›" [ref=e121] [cursor=pointer]:
+            - generic "跟进" [ref=e122]: ◎
+            - generic [ref=e123]:
+              - generic [ref=e124]: Sarah Whitfield · 该跟进了
+              - generic [ref=e126]: 计划跟进日逾期 1 天
+            - generic [ref=e127]: ›
+          - button "▣ Rajesh Menon · 消息已 47 小时未回 客户最后一条消息在 47 小时前，我方尚未回复 ›" [ref=e128] [cursor=pointer]:
+            - generic "消息" [ref=e129]: ▣
+            - generic [ref=e130]:
+              - generic [ref=e131]: Rajesh Menon · 消息已 47 小时未回
+              - generic [ref=e133]: 客户最后一条消息在 47 小时前，我方尚未回复
+            - generic [ref=e134]: ›
+          - button "▤ PI-20261208-03 · 交期临近 交期 2026-12-14，3 天后到期；当前状态「待发货」 ›" [ref=e135] [cursor=pointer]:
+            - generic "交期" [ref=e136]: ▤
+            - generic [ref=e137]:
+              - generic [ref=e138]: PI-20261208-03 · 交期临近
+              - generic [ref=e140]: 交期 2026-12-14，3 天后到期；当前状态「待发货」
+            - generic [ref=e141]: ›
+          - button "⇄ QT-20261128-02 · 报价即将失效 剩 2 天，客户若还在犹豫，现在是推动签约的时点 ›" [ref=e142] [cursor=pointer]:
+            - generic "报价" [ref=e143]: ⇄
+            - generic [ref=e144]:
+              - generic [ref=e145]: QT-20261128-02 · 报价即将失效
+              - generic [ref=e147]: 剩 2 天，客户若还在犹豫，现在是推动签约的时点
+            - generic [ref=e148]: ›
+        - generic [ref=e149]:
+          - generic [ref=e150]: 只显示最紧急的 7 条
+          - button "查看全部待办" [ref=e151] [cursor=pointer]
+      - generic [ref=e153]:
+        - generic [ref=e154]:
+          - generic [ref=e155]: 在手订单金额
+          - generic [ref=e157]: ¥392,263.20
+          - generic [ref=e158]: 4 张未完成 PI · 按锁价汇率折算
+        - generic [ref=e159]:
+          - generic [ref=e160]: 本月已收汇
+          - generic [ref=e162]: ¥413,236.80
+          - generic [ref=e163]: 计入 2026-12 全部收款记录
+        - generic [ref=e164]:
+          - generic [ref=e165]: 本月毛利
+          - generic [ref=e167]: ¥97,896.00
+          - generic [ref=e168]: 2 票已核算 · 1 票未填成本
+        - generic [ref=e169]:
+          - generic [ref=e170]: 应收未收
+          - generic [ref=e172]: ¥325,778.40
+          - generic [ref=e173]: 逾期 ¥244,562.40
+      - generic [ref=e174]:
+        - generic [ref=e175]:
+          - generic [ref=e176]:
+            - heading "应收账龄" [level=3] [ref=e177]
+            - generic [ref=e178]: 未付清 PI，从交期起算
+          - generic [ref=e179]:
+            - generic [ref=e181]:
+              - generic [ref=e182]: 未到期 · 1 票
+              - generic [ref=e183]: ¥81,216.00
+            - generic [ref=e187]:
+              - generic [ref=e188]: 1–30 天 · 3 票
+              - generic [ref=e189]: ¥244,562.40
+            - generic [ref=e193]:
+              - generic [ref=e194]: 31–60 天
+              - generic [ref=e195]: ¥0.00
+            - generic [ref=e198]:
+              - generic [ref=e199]: 61–90 天
+              - generic [ref=e200]: ¥0.00
+            - generic [ref=e203]:
+              - generic [ref=e204]: 90 天以上
+              - generic [ref=e205]: ¥0.00
+            - generic [ref=e207]: 合计 ¥325,778.40 · 最需盯：1–30 天 ¥244,562.40（3 票）
+        - generic [ref=e208]:
+          - generic [ref=e209]:
+            - heading "在途订单" [level=3] [ref=e210]
+            - generic [ref=e211]: 按交期由近到远
+          - generic [ref=e212]:
+            - generic [ref=e213]:
+              - generic [ref=e214]:
+                - generic [ref=e215]: PI-20261110-04
+                - generic [ref=e216]: Almeida Comercial · 待确认
+              - generic [ref=e218]: 过 3 天
+            - generic [ref=e220]:
+              - generic [ref=e221]:
+                - generic [ref=e222]: PI-20261208-03
+                - generic [ref=e223]: Kavin Traders · 待发货
+              - generic [ref=e226]: 3 天
+            - generic [ref=e228]:
+              - generic [ref=e229]:
+                - generic [ref=e230]: PI-20261203-01
+                - generic [ref=e231]: Northline Supply Co. · 生产中
+              - generic [ref=e234]: 17 天
+            - generic [ref=e236]:
+              - generic [ref=e237]:
+                - generic [ref=e238]: PI-20261211-05
+                - generic [ref=e239]: YUANHENGTRIDING · 待确认
+              - generic [ref=e242]: 25 天
+      - generic [ref=e244]:
+        - generic [ref=e245]:
+          - generic [ref=e246]:
+            - heading "近 6 个月收汇与毛利" [level=3] [ref=e247]
+            - generic [ref=e248]: 收汇 毛利
+          - generic [ref=e251]:
+            - generic [ref=e252]:
+              - generic [ref=e253]:
+                - generic [ref=e254]:
+                  - generic "收汇 ¥0.00" [ref=e255]
+                  - generic "毛利 ¥0.00" [ref=e256]
+                - generic [ref=e257]: 07月
+              - generic [ref=e258]:
+                - generic [ref=e259]:
+                  - generic "收汇 ¥0.00" [ref=e260]
+                  - generic "毛利 ¥0.00" [ref=e261]
+                - generic [ref=e262]: 08月
+              - generic [ref=e263]:
+                - generic [ref=e264]:
+                  - generic "收汇 ¥0.00" [ref=e265]
+                  - generic "毛利 ¥0.00" [ref=e266]
+                - generic [ref=e267]: 09月
+              - generic [ref=e268]:
+                - generic [ref=e269]:
+                  - generic "收汇 ¥0.00" [ref=e270]
+                  - generic "毛利 ¥0.00" [ref=e271]
+                - generic [ref=e272]: 10月
+              - generic [ref=e273]:
+                - generic [ref=e274]: 149k
+                - generic [ref=e275]:
+                  - generic "收汇 ¥148,608.00" [ref=e276]
+                  - generic "毛利 ¥212,060.00" [ref=e277]
+                - generic [ref=e278]: 11月
+              - generic [ref=e279]:
+                - generic [ref=e280]: 413k
+                - generic [ref=e281]:
+                  - generic "收汇 ¥413,236.80" [ref=e282]
+                  - generic "毛利 ¥97,896.00" [ref=e283]
+                - generic [ref=e284]: 12月
+            - generic [ref=e285]: 毛利柱只统计已填成本的 PI，无柱的月份不代表不赚钱。
+        - generic [ref=e286]:
+          - generic [ref=e287]:
+            - heading "客户阶段分布" [level=3] [ref=e288]
+            - generic [ref=e289]: 共 8 家
+          - generic [ref=e290]:
+            - generic [ref=e292]:
+              - generic [ref=e293]: 意向
+              - generic [ref=e294]: 3 家 · 38%
+            - generic [ref=e298]:
+              - generic [ref=e299]: 跟进中
+              - generic [ref=e300]: 3 家 · 38%
+            - generic [ref=e304]:
+              - generic [ref=e305]: 已成交
+              - generic [ref=e306]: 2 家 · 25%
+            - generic [ref=e310]:
+              - generic [ref=e311]: 已流失
+              - generic [ref=e312]: 0 家 · 0%
+      - generic [ref=e314]:
+        - generic [ref=e315]:
+          - generic [ref=e316]:
+            - heading "今日待跟进" [level=3] [ref=e317]
+            - generic [ref=e318]: 按对方当地时间判断联络窗口
+          - generic [ref=e319]:
+            - generic [ref=e320]:
+              - generic [ref=e321]: LA
+              - generic [ref=e322]:
+                - generic [ref=e323]: Lucas Almeida
+                - generic [ref=e324]: Almeida Comercial · Brazil（巴西） 当地 04:49 · 建议北京 20:30 发送
+              - generic [ref=e325]:
+                - generic [ref=e326]: 逾期 4 天
+                - button "记跟进" [ref=e329] [cursor=pointer]
+            - generic [ref=e331]:
+              - generic [ref=e332]: SW
+              - generic [ref=e333]:
+                - generic [ref=e334]: Sarah Whitfield
+                - generic [ref=e335]: Northline Supply Co. · USA（美国） 当地 01:49 · 建议北京 23:30 发送
+              - generic [ref=e336]:
+                - generic [ref=e337]: 逾期 1 天
+                - button "记跟进" [ref=e340] [cursor=pointer]
+        - generic [ref=e342]:
+          - generic [ref=e343]:
+            - heading "风险提醒" [level=3] [ref=e344]
+            - generic [ref=e345]: 交期 / 付款 / 报价有效期
+          - generic [ref=e346]:
+            - generic [ref=e349]:
+              - text: PI-20261208-03 距交期 3 天，部分付款（未收 USD 15036.00），发货前须结清
+              - generic [ref=e350]: Kavin Traders
+            - generic [ref=e353]:
+              - text: PI-20261110-04 交期已过 3 天，付款状态「未付款」，需重新确认排产并催款
+              - generic [ref=e354]: Almeida Comercial
+            - generic [ref=e357]:
+              - text: Hydraulic pump HP-200 报价 2 天后失效
+              - generic [ref=e358]: Almeida Comercial

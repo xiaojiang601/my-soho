@@ -1,6 +1,6 @@
 /** 订单执行节点 / 包装单证 / 成本毛利 / 附件 */
 
-import { http, requestBlob } from './http.js';
+import { http, requestBlob, authToken } from './http.js';
 
 /* ---------- 执行节点 ---------- */
 
@@ -16,6 +16,15 @@ export const updatePacking = (piId, payload) => http.put(`/pis/${piId}/packing`,
 export const fetchPacking = (piId) => http.get(`/pis/${piId}/packing`);
 export const exportCiPdf = (piId) => requestBlob(`/pis/${piId}/ci/pdf`);
 export const exportPlPdf = (piId) => requestBlob(`/pis/${piId}/pl/pdf`);
+
+/** CI/PL 的 HTML 预览地址（iframe 用，token 走查询串，与 PI 预览一致） */
+export function shipDocPreviewUrl(piId, kind) {
+  const q = new URLSearchParams();
+  const token = authToken();
+  if (token) q.set('token', token);
+  const qs = q.toString();
+  return `/api/pis/${piId}/${kind}/preview${qs ? '?' + qs : ''}`;
+}
 
 /* ---------- 成本与毛利 ---------- */
 

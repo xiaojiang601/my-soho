@@ -26,14 +26,11 @@ import {
   updateShipDoc,
   updatePacking,
   updateCost,
-  exportCiPdf,
-  exportPlPdf,
   listAttachments,
   uploadAttachment,
   deleteAttachment,
 } from "../../api/trade.js";
-import { exportPiPdf } from "../../api/pis.js";
-import { saveBlob } from "../../utils/download.js";
+import DocPreviewModal from "./DocPreviewModal.vue";
 import { money, fmtNum } from "../../utils/format.js";
 import { piTotal, piPaid, payStatus, paidPct } from "../../utils/trade.js";
 import { todayStr, diffDays } from "../../utils/date.js";
@@ -151,10 +148,12 @@ watch(
 const packMissing = computed(() => {
   const miss = [];
   const v = pk.value;
+  // HS 编码允许从客户档案「单证默认值」自动带入（后端生成 CI/PL 时兜底），有默认值就不算缺
+  const docDef = cust.value?.doc;
   if (!v.cartons) miss.push("箱数");
   if (!v.gw) miss.push("毛重");
   if (!v.nw) miss.push("净重");
-  if (!v.hsCode) miss.push("HS 编码");
+  if (!(v.hsCode || docDef?.hsCode)) miss.push("HS 编码");
   return miss;
 });
 
@@ -168,38 +167,15 @@ async function savePacking() {
   }
 }
 
-async function downloadCi() {
-  try {
-    const { blob, filename } = await exportCiPdf(pi.value.id);
-    saveBlob(blob, filename);
-    toast("商业发票已导出", "ok");
-  } catch (e) {
-    toast(e.message, "error");
-  }
-}
+/* ---------------- 单证预览与导出 ---------------- */
+/** 点按钮弹窗预览（HTML 秒开），在弹窗里导出 PDF，和 PI 列表同一套交互 */
+const DOCS = [
+  { k: "pi", l: "PI 形式发票" },
+  { k: "ci", l: "商业发票 CI" },
+  { k: "pl", l: "装箱单 PL" },
+];
+const docPreview = ref(""); // '' | 'pi' | 'ci' | 'pl'
 
-async function downloadPl() {
-  try {
-    const { blob, filename } = await exportPlPdf(pi.value.id);
-    saveBlob(blob, filename);
-    toast("装箱单已导出", "ok");
-  } catch (e) {
-    toast(e.message, "error");
-  }
-}
-
-async function downloadPi() {
-  try {
-    const { blob, filename } = await exportPiPdf(
-      pi.value.id,
-      pi.value.lang || "",
-    );
-    saveBlob(blob, filename);
-    toast("PI 已导出", "ok");
-  } catch (e) {
-    toast(e.message, "error");
-  }
-}
 
 /* ---------------- 成本与毛利 ---------------- */
 const COST_FIELDS = [
@@ -408,7 +384,7 @@ onMounted(async () => {
           {{ t.l }}
         </button>
         <div style="flex: 1"></div>
-        <el-button size="small" @click="downloadPi">导出 PI</el-button>
+        <el-button size="small" @click="docPreview = 'pi'">预览 PI</el-button>
       </div>
 
       <div class="pd-bd">
@@ -609,15 +585,21 @@ onMounted(async () => {
           >
 
           <div class="hr"></div>
-          <h4 class="sec-t">单证导出</h4>
+          <h4 class="sec-t">单证预览与导出</h4>
           <div class="doc-btns">
-            <el-button size="small" @click="downloadPi">PI 形式发票</el-button>
-            <el-button size="small" @click="downloadCi">商业发票 CI</el-button>
-            <el-button size="small" @click="downloadPl">装箱单 PL</el-button>
+            <el-button
+              v-for="d in DOCS"
+              :key="d.k"
+              size="small"
+              @click="docPreview = d.k"
+              >预览 {{ d.l }}</el-button
+            >
           </div>
           <div class="tiny" style="margin-top: 8px">
-            CI 与 PL
-            全英文、从本单明细与上面包装数据生成，与报关资料保持一致；改完记得先「保存包装数据」再导出。
+            CI / PL
+            全英文，从本单明细与上面包装、船务数据生成；收货人、通知方、唛头、HS
+            编码、付款条件、目的港留空时自动带入客户档案的「单证默认值」。改完先「保存包装数据
+            / 保存船务信息」再打开预览。
           </div>
         </div>
 
@@ -741,6 +723,14 @@ onMounted(async () => {
       </div>
     </div>
   </el-drawer>
+
+  <!-- 单证弹窗预览：PI / CI / PL，确认后再导出 PDF -->
+  <DocPreviewModal
+    v-if="docPreview"
+    :pi="pi"
+    :kind="docPreview"
+    @close="docPreview = ''"
+  />
 </template>
 
 <style scoped>

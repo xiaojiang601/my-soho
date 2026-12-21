@@ -796,3 +796,6 @@ kbd,.kbd{
   .rem-u{display:none}
 }
 
+/* DocPreviewModal 单证预览弹窗的语种下拉弹层（teleport 到 body 的 el-popper，
+   z-index 由组件库计数器分配，可能被 3000 的弹窗遮罩盖住，显式抬高） */
+.dp-lang-popper { z-index: 3200 !important; }
