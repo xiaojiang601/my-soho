@@ -205,9 +205,11 @@ export async function ingestInbound({
   touch('message');
 
   // ④ 语音入库且开了自动转写：异步转文字，别阻塞 webhook 回包（Meta 要求几秒内 200）
+  // 手动转写接口不受此开关影响；这里必须同时检查 auto 和密钥，不能只查 transcribeReady。
   if (kind === 'audio' && mediaRec) {
-    import('./transcribe.js').then(({ transcribeMessage, transcribeReady }) => {
-      if (!transcribeReady(db().settings)) return;
+    import('./transcribe.js').then(({ transcribeMessage, transcribeCfg }) => {
+      const cfg = transcribeCfg(db().settings);
+      if (!cfg.auto || !cfg.apiKey) return;
       transcribeMessage(msg.id, db().settings)
         .then((r) => { if (r.ok) touch('message'); })
         .catch(() => {});

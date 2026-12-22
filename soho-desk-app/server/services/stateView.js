@@ -32,6 +32,11 @@ export function publicState() {
         provider: s.translate.provider,
         target: s.translate.target,
         auto: s.translate.auto,
+        // 只暴露开关和是否已配置，不发出 API Key。
+        transcribe: {
+          auto: s.translate.transcribe?.auto === true,
+          hasKey: !!s.translate.transcribe?.apiKey,
+        },
         configured: tr.configured,
         label: tr.label,
         targets: TARGETS,

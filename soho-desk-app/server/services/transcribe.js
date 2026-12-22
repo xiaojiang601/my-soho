@@ -7,7 +7,7 @@
  *
  * 配置项放 settings.translate.transcribe = { baseUrl, apiKey, model, auto }：
  *   - 默认 baseUrl/https://api.openai.com/v1，model/whisper-1
- *   - auto=true 时，语音一入库就异步转写，不用手动点
+ *   - auto=true 时，语音一入库就异步转写；默认 false，手动转写不受影响
  *
  * 从消息读取音频：消息已把媒体落盘到 data/media/<yyyy-mm>/<id>-<name>，这里直接读文件，
  * 不再重新走网络（webhook 阶段已经下载过一次，重复下载是浪费）。
@@ -18,6 +18,7 @@ import path from 'node:path';
 import { db } from '../db/index.js';
 import { findMedia, mediaAbsPath } from './media.js';
 import { findMsg } from './conversation.js';
+import { recordAiUsage } from './aiUsage.js';
 
 const TIMEOUT = 60000;   // 音频比文本慢，放宽到 60s
 
@@ -28,7 +29,7 @@ export function transcribeCfg(settings) {
     baseUrl: String(t.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, ''),
     apiKey: String(t.apiKey || settings?.translate?.llm?.apiKey || ''),
     model: String(t.model || 'whisper-1'),
-    auto: t.auto !== false,         // 默认开：语音进来就转
+    auto: t.auto === true,          // 默认关：只有显式开启才自动转写，避免无意消耗 API 额度
   };
 }
 
@@ -73,6 +74,13 @@ export async function transcribeMessage(msgId, settings) {
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT);
+  const started = Date.now();
+  const openai = cfg.baseUrl.includes('openai.com');
+  const audit = {
+    kind: 'speech-to-text', feature: 'message.transcribe',
+    providerId: openai ? 'whisper' : 'custom', providerLabel: openai ? 'OpenAI Whisper' : '自定义转写服务',
+    vendor: 'stt', model: cfg.model,
+  };
   try {
     const res = await fetch(`${cfg.baseUrl}/audio/transcriptions`, {
       method: 'POST',
@@ -83,24 +91,35 @@ export async function transcribeMessage(msgId, settings) {
     const text = await res.text();
     let json = null;
     try { json = JSON.parse(text); } catch { /* 兼容纯文本返回 */ }
+    const durationMs = Date.now() - started;
     if (!res.ok) {
       const msg = json?.error?.message || text.slice(0, 200);
-      return { ok: false, reason: `HTTP ${res.status}: ${msg}` };
+      const reason = `HTTP ${res.status}: ${msg}`;
+      recordAiUsage({ ...audit, ok: false, httpStatus: res.status, durationMs, error: reason, errorCode: 'request-failed' });
+      return { ok: false, reason };
     }
     const out = String(json?.text || text || '').trim();
-    if (!out) return { ok: false, reason: '转写结果为空（可能是背景噪音，或者文件损坏）' };
+    if (!out) {
+      recordAiUsage({ ...audit, ok: false, httpStatus: res.status, durationMs, usage: json?.usage,
+        error: '转写结果为空（可能是背景噪音，或者文件损坏）', errorCode: 'empty-result' });
+      return { ok: false, reason: '转写结果为空（可能是背景噪音，或者文件损坏）' };
+    }
 
     const transcript = {
       text: out,
       lang: json?.language || '',
       seconds: json?.duration != null ? Math.round(json.duration) : m.transcript?.seconds || 0,
-      provider: cfg.baseUrl.includes('openai.com') ? 'whisper' : 'custom',
+      provider: openai ? 'whisper' : 'custom',
       ts: new Date().toISOString(),
     };
+    recordAiUsage({ ...audit, httpStatus: res.status, durationMs, usage: json?.usage, audioDurationSec: json?.duration });
     m.transcript = transcript;
     return { ok: true, ...transcript };
   } catch (err) {
-    return { ok: false, reason: err.name === 'AbortError' ? '转写超时（60s）' : '网络错误：' + err.message };
+    const reason = err.name === 'AbortError' ? '转写超时（60s）' : '网络错误：' + err.message;
+    recordAiUsage({ ...audit, ok: false, durationMs: Date.now() - started, error: reason,
+      errorCode: err.name === 'AbortError' ? 'timeout' : 'request-failed' });
+    return { ok: false, reason };
   } finally {
     clearTimeout(timer);
   }

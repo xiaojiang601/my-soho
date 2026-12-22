@@ -230,7 +230,9 @@ export function buildSeed() {
         provider: 'mock',
         target: 'zh',
         outDefault: 'auto',
-        auto: true,
+        auto: false,
+        // 自动处理显式开启，避免新环境初始化后未经确认就产生模型费用。
+        transcribe: { auto: false },
         llm: { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' },
         deepl: { apiKey: '', endpoint: 'https://api-free.deepl.com/v2/translate' },
       },

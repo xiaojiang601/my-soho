@@ -18,6 +18,7 @@ export function registerAiRoutes(app) {
     const r = await llmChat({
       settings: db().settings,
       prefer: req.body?.prefer || undefined,
+      feature: 'model.preview',
       temperature: 0.2,
       maxTokens: 120,
       messages: [{ role: 'user', content: String(req.body?.text || 'Say OK').slice(0, 500) }],

@@ -15,6 +15,7 @@ const tr = ref({
   provider: store.state.settings.translate.provider,
   target: store.state.settings.translate.target,
   auto: store.state.settings.translate.auto,
+  transcribeAuto: store.state.settings.translate.transcribe?.auto === true,
   outDefault: store.state.settings.translate.outDefault || 'auto',
   deeplEndpoint: store.state.settings.translate.deepl.endpoint,
   deeplKey: '',
@@ -36,6 +37,7 @@ async function saveTranslate() {
       provider: tr.value.provider,
       target: tr.value.target,
       auto: tr.value.auto,
+      transcribe: { auto: tr.value.transcribeAuto },
       outDefault: tr.value.outDefault,
       deepl: { endpoint: tr.value.deeplEndpoint },
     },
@@ -109,6 +111,8 @@ async function testTranslate() {
           <label>收到消息后自动翻译</label>
           <el-checkbox v-model="tr.auto" style="margin-top:6px">自动识别对方语言并译成目标语言</el-checkbox>
           <div class="tiny" style="margin-top:3px">开：对方发来即自动出中文，语言由模型判定（一次调用同时做识别+翻译）。关：只在收件箱里手动点翻译。</div>
+          <el-checkbox v-model="tr.transcribeAuto" style="margin-top:10px">收到语音后自动转写文字</el-checkbox>
+          <div class="tiny" style="margin-top:3px">默认关闭；节省转写额度。关闭后仍可在收件箱手动点语音转写。</div>
         </div>
       </div>
 

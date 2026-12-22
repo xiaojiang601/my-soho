@@ -8,6 +8,8 @@
 
 const TIMEOUT = 25000;
 
+import { recordAiUsage } from './aiUsage.js';
+
 export const PRESETS = {
   deepseek: { label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
   glm: { label: 'GLM（OpenRouter）', baseUrl: 'https://openrouter.ai/api/v1', model: 'z-ai/glm-4.7-flash' },
@@ -96,10 +98,12 @@ export function activeProvider(settings) {
   return chosenProvider(settings);
 }
 
-async function callOnce(p, { messages, temperature, maxTokens }) {
+/** 单次调用：每个供应商的网络请求独立记录，失败也不吞掉。 */
+async function callOnce(p, { messages, temperature, maxTokens, feature = 'chat' }) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT);
   const started = Date.now();
+  const audit = { feature, providerId: p.id, vendor: p.vendor, providerLabel: p.label, model: p.model };
   try {
     const url = String(p.baseUrl).trim().replace(/\/+$/, '') + '/chat/completions';
     const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${p.apiKey}` };
@@ -124,7 +128,7 @@ async function callOnce(p, { messages, temperature, maxTokens }) {
     const out = String(json?.choices?.[0]?.message?.content || '')
       .replace(/^```[a-z]*\s*/i, '').replace(/```\s*$/, '').trim();
     if (!out) throw new Error('模型返回空内容');
-    return {
+    const result = {
       ok: true,
       text: out,
       providerId: p.id,
@@ -133,6 +137,13 @@ async function callOnce(p, { messages, temperature, maxTokens }) {
       latencyMs,
       usage: json?.usage || null,
     };
+    recordAiUsage({ ...audit, model: result.model, httpStatus: res.status, durationMs: latencyMs, usage: result.usage });
+    return result;
+  } catch (err) {
+    const timeout = err.name === 'AbortError';
+    recordAiUsage({ ...audit, ok: false, httpStatus: err.status, durationMs: err.latencyMs || Date.now() - started,
+      error: err.message, errorCode: timeout ? 'timeout' : 'request-failed' });
+    throw err;
   } finally {
     clearTimeout(timer);
   }
@@ -145,7 +156,7 @@ async function callOnce(p, { messages, temperature, maxTokens }) {
  * @returns {Promise<{ok:boolean, text?:string, providerId?:string, label?:string, model?:string, latencyMs?:number,
  *                    usage?:object|null, attempts:Array<{id:string,label:string,ok:boolean,error?:string,status?:number}>}>}
  */
-export async function chat({ settings, messages, temperature = 0.3, maxTokens = 1200, prefer }) {
+export async function chat({ settings, messages, temperature = 0.3, maxTokens = 1200, prefer, feature = 'chat' }) {
   const L = ensureLlm(settings);
   const attempts = [];
 
@@ -164,7 +175,7 @@ export async function chat({ settings, messages, temperature = 0.3, maxTokens = 
       };
     }
     try {
-      const r = await callOnce(p, { messages, temperature, maxTokens });
+      const r = await callOnce(p, { messages, temperature, maxTokens, feature });
       attempts.push({ id: p.id, label: p.label, ok: true, latencyMs: r.latencyMs });
       return { ...r, attempts };
     } catch (err) {
@@ -184,7 +195,7 @@ export async function chat({ settings, messages, temperature = 0.3, maxTokens = 
   }
   for (const p of list) {
     try {
-      const r = await callOnce(p, { messages, temperature, maxTokens });
+      const r = await callOnce(p, { messages, temperature, maxTokens, feature });
       attempts.push({ id: p.id, label: p.label, ok: true, latencyMs: r.latencyMs });
       return { ...r, attempts };
     } catch (err) {
@@ -206,6 +217,7 @@ export async function testProvider({ settings, id }) {
       messages: [{ role: 'user', content: 'Reply with exactly: OK' }],
       temperature: 0,
       maxTokens: 16,
+      feature: 'model.connection-test',
     });
     return { ok: true, label: p.label, model: r.model, latencyMs: r.latencyMs, text: r.text, usage: r.usage };
   } catch (err) {
