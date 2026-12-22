@@ -6,6 +6,8 @@
  * - 密钥只存在服务端 db.json，对外接口只暴露 hasKey 布尔值
  */
 
+import { logLlmCall } from './llmLog.js';
+
 const TIMEOUT = 25000;
 
 export const PRESETS = {
@@ -96,7 +98,7 @@ export function activeProvider(settings) {
   return chosenProvider(settings);
 }
 
-async function callOnce(p, { messages, temperature, maxTokens }) {
+async function callOnce(p, { messages, temperature, maxTokens, feature = 'chat' }) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT);
   const started = Date.now();
@@ -116,14 +118,23 @@ async function callOnce(p, { messages, temperature, maxTokens }) {
     const latencyMs = Date.now() - started;
     if (!res.ok) {
       const msg = json?.error?.message || json?.message || text.slice(0, 200);
+      logLlmCall({
+        feature, provider: p.id, label: p.label, model: p.model,
+        ok: false, status: res.status, latencyMs, error: msg,
+      });
       const err = new Error(`HTTP ${res.status}: ${msg}`);
       err.status = res.status;
       err.latencyMs = latencyMs;
+      err.logged = true;
       throw err;
     }
     const out = String(json?.choices?.[0]?.message?.content || '')
       .replace(/^```[a-z]*\s*/i, '').replace(/```\s*$/, '').trim();
     if (!out) throw new Error('模型返回空内容');
+    logLlmCall({
+      feature, provider: p.id, label: p.label, model: json?.model || p.model,
+      ok: true, status: res.status, latencyMs, usage: json?.usage || null,
+    });
     return {
       ok: true,
       text: out,
@@ -133,6 +144,15 @@ async function callOnce(p, { messages, temperature, maxTokens }) {
       latencyMs,
       usage: json?.usage || null,
     };
+  } catch (err) {
+    if (!err.logged) {
+      logLlmCall({
+        feature, provider: p.id, label: p.label, model: p.model,
+        ok: false, status: err.status || 0, latencyMs: Date.now() - started,
+        error: err.name === 'AbortError' ? '请求超时' : err.message,
+      });
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
   }
@@ -145,7 +165,7 @@ async function callOnce(p, { messages, temperature, maxTokens }) {
  * @returns {Promise<{ok:boolean, text?:string, providerId?:string, label?:string, model?:string, latencyMs?:number,
  *                    usage?:object|null, attempts:Array<{id:string,label:string,ok:boolean,error?:string,status?:number}>}>}
  */
-export async function chat({ settings, messages, temperature = 0.3, maxTokens = 1200, prefer }) {
+export async function chat({ settings, messages, temperature = 0.3, maxTokens = 1200, prefer, feature = 'chat' }) {
   const L = ensureLlm(settings);
   const attempts = [];
 
@@ -164,7 +184,7 @@ export async function chat({ settings, messages, temperature = 0.3, maxTokens = 
       };
     }
     try {
-      const r = await callOnce(p, { messages, temperature, maxTokens });
+      const r = await callOnce(p, { messages, temperature, maxTokens, feature });
       attempts.push({ id: p.id, label: p.label, ok: true, latencyMs: r.latencyMs });
       return { ...r, attempts };
     } catch (err) {
@@ -184,7 +204,7 @@ export async function chat({ settings, messages, temperature = 0.3, maxTokens = 
   }
   for (const p of list) {
     try {
-      const r = await callOnce(p, { messages, temperature, maxTokens });
+      const r = await callOnce(p, { messages, temperature, maxTokens, feature });
       attempts.push({ id: p.id, label: p.label, ok: true, latencyMs: r.latencyMs });
       return { ...r, attempts };
     } catch (err) {
@@ -206,6 +226,7 @@ export async function testProvider({ settings, id }) {
       messages: [{ role: 'user', content: 'Reply with exactly: OK' }],
       temperature: 0,
       maxTokens: 16,
+      feature: 'llm:test',
     });
     return { ok: true, label: p.label, model: r.model, latencyMs: r.latencyMs, text: r.text, usage: r.usage };
   } catch (err) {

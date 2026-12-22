@@ -18,6 +18,7 @@ import path from 'node:path';
 import { db } from '../db/index.js';
 import { findMedia, mediaAbsPath } from './media.js';
 import { findMsg } from './conversation.js';
+import { logLlmCall } from './llmLog.js';
 
 const TIMEOUT = 60000;   // 音频比文本慢，放宽到 60s
 
@@ -43,7 +44,7 @@ export function transcribeReady(settings) {
  * @param {object} settings db().settings
  * @returns {Promise<{ok:boolean, text?:string, lang?:string, seconds?:number, reason?:string}>}
  */
-export async function transcribeMessage(msgId, settings) {
+export async function transcribeMessage(msgId, settings, feature = 'transcribe') {
   const m = findMsg(msgId);
   if (!m) return { ok: false, reason: '消息不存在' };
   if (m.kind !== 'audio') return { ok: false, reason: '这条消息不是语音' };
@@ -73,6 +74,9 @@ export async function transcribeMessage(msgId, settings) {
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT);
+  const started = Date.now();
+  const label = cfg.baseUrl.includes('openai.com') ? 'Whisper' : '转写服务';
+  const baseLog = { feature, provider: 'transcribe', label, model: cfg.model };
   try {
     const res = await fetch(`${cfg.baseUrl}/audio/transcriptions`, {
       method: 'POST',
@@ -85,10 +89,14 @@ export async function transcribeMessage(msgId, settings) {
     try { json = JSON.parse(text); } catch { /* 兼容纯文本返回 */ }
     if (!res.ok) {
       const msg = json?.error?.message || text.slice(0, 200);
+      logLlmCall({ ...baseLog, ok: false, status: res.status, latencyMs: Date.now() - started, error: msg });
       return { ok: false, reason: `HTTP ${res.status}: ${msg}` };
     }
     const out = String(json?.text || text || '').trim();
-    if (!out) return { ok: false, reason: '转写结果为空（可能是背景噪音，或者文件损坏）' };
+    if (!out) {
+      logLlmCall({ ...baseLog, ok: false, status: res.status, latencyMs: Date.now() - started, error: '转写结果为空' });
+      return { ok: false, reason: '转写结果为空（可能是背景噪音，或者文件损坏）' };
+    }
 
     const transcript = {
       text: out,
@@ -97,9 +105,11 @@ export async function transcribeMessage(msgId, settings) {
       provider: cfg.baseUrl.includes('openai.com') ? 'whisper' : 'custom',
       ts: new Date().toISOString(),
     };
+    logLlmCall({ ...baseLog, ok: true, status: res.status, latencyMs: Date.now() - started });
     m.transcript = transcript;
     return { ok: true, ...transcript };
   } catch (err) {
+    logLlmCall({ ...baseLog, ok: false, status: 0, latencyMs: Date.now() - started, error: err.name === 'AbortError' ? '转写超时（60s）' : err.message });
     return { ok: false, reason: err.name === 'AbortError' ? '转写超时（60s）' : '网络错误：' + err.message };
   } finally {
     clearTimeout(timer);

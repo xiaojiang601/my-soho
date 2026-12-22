@@ -177,7 +177,7 @@ export async function ingestInbound({
   const s = db().settings.translate;
   if (translatable && s.auto !== false && providerState(db().settings).configured) {
     const target = s.target || 'zh';
-    const r = await translateAuto({ text: body, target, settings: db().settings });
+    const r = await translateAuto({ text: body, target, settings: db().settings, feature: 'translate:inbound' });
     if (r.ok) {
       msg.lang = r.detected && r.detected !== 'unknown' ? r.detected : msg.lang;
       // 记到会话上：我方回消息时默认就译成这个语种
@@ -208,7 +208,7 @@ export async function ingestInbound({
   if (kind === 'audio' && mediaRec) {
     import('./transcribe.js').then(({ transcribeMessage, transcribeReady }) => {
       if (!transcribeReady(db().settings)) return;
-      transcribeMessage(msg.id, db().settings)
+      transcribeMessage(msg.id, db().settings, 'transcribe:auto')
         .then((r) => { if (r.ok) touch('message'); })
         .catch(() => {});
     }).catch(() => {});

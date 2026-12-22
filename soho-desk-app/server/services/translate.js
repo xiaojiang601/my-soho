@@ -90,7 +90,7 @@ export function providerState(settings) {
  * @returns {{ok:boolean, text?:string, detected?:string, detectedLabel?:string, provider:string,
  *            mocked?:boolean, skipped?:boolean, reason?:string, model?:string, latencyMs?:number}}
  */
-export async function translateAuto({ text, target = 'zh', settings }) {
+export async function translateAuto({ text, target = 'zh', settings, feature = 'translate' }) {
   const clean = String(text || '').trim();
   if (!clean) return { ok: false, provider: 'none', reason: '空内容' };
 
@@ -125,6 +125,7 @@ export async function translateAuto({ text, target = 'zh', settings }) {
         settings,
         temperature: 0.1,
         maxTokens: 1600,
+        feature,
         messages: [
           {
             role: 'system',
@@ -197,8 +198,8 @@ export async function translateAuto({ text, target = 'zh', settings }) {
 }
 
 /** 兼容旧调用名 */
-export async function translateText({ text, target = 'zh', settings, source }) {
-  return translateAuto({ text, target, settings, source });
+export async function translateText({ text, target = 'zh', settings, source, feature }) {
+  return translateAuto({ text, target, settings, source, feature });
 }
 
 export { langLabel };

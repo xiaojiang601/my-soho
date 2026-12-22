@@ -10,7 +10,8 @@
     "dev:web": "vite --config web/vite.config.js",
     "build": "vite build --config web/vite.config.js",
     "start": "npm run build && node server/index.js",
-    "serve": "node server/index.js"
+    "serve": "node server/index.js",
+    "llm:stats": "node scripts/llm-stats.js"
   },
   "dependencies": {
     "better-sqlite3": "^11.10.0",
