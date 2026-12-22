@@ -7,6 +7,7 @@
  */
 
 import { logLlmCall } from './llmLog.js';
+import { recordAiUsage } from './aiUsage.js';
 
 const TIMEOUT = 25000;
 
@@ -98,10 +99,12 @@ export function activeProvider(settings) {
   return chosenProvider(settings);
 }
 
+/** 单次调用：每个供应商的网络请求独立记录，失败也不吞掉。 */
 async function callOnce(p, { messages, temperature, maxTokens, feature = 'chat' }) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT);
   const started = Date.now();
+  const audit = { feature, providerId: p.id, vendor: p.vendor, providerLabel: p.label, model: p.model };
   try {
     const url = String(p.baseUrl).trim().replace(/\/+$/, '') + '/chat/completions';
     const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${p.apiKey}` };
@@ -135,7 +138,7 @@ async function callOnce(p, { messages, temperature, maxTokens, feature = 'chat' 
       feature, provider: p.id, label: p.label, model: json?.model || p.model,
       ok: true, status: res.status, latencyMs, usage: json?.usage || null,
     });
-    return {
+    const result = {
       ok: true,
       text: out,
       providerId: p.id,
@@ -144,6 +147,8 @@ async function callOnce(p, { messages, temperature, maxTokens, feature = 'chat' 
       latencyMs,
       usage: json?.usage || null,
     };
+    recordAiUsage({ ...audit, model: result.model, httpStatus: res.status, durationMs: latencyMs, usage: result.usage });
+    return result;
   } catch (err) {
     if (!err.logged) {
       logLlmCall({
@@ -152,6 +157,9 @@ async function callOnce(p, { messages, temperature, maxTokens, feature = 'chat' 
         error: err.name === 'AbortError' ? '请求超时' : err.message,
       });
     }
+    const timeout = err.name === 'AbortError';
+    recordAiUsage({ ...audit, ok: false, httpStatus: err.status, durationMs: err.latencyMs || Date.now() - started,
+      error: err.message, errorCode: timeout ? 'timeout' : 'request-failed' });
     throw err;
   } finally {
     clearTimeout(timer);

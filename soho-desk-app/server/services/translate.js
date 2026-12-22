@@ -9,6 +9,7 @@
 
 import { chat, hasLlm, activeProvider } from './llm.js';
 import { detectByScript, langLabel, alreadyIn, LATIN_LANGS } from './lang.js';
+import { recordAiUsage } from './aiUsage.js';
 
 /**
  * 语种代码 → 英文名：喂给模型的 prompt 用。
@@ -176,19 +177,28 @@ export async function translateAuto({ text, target = 'zh', settings, feature = '
       body.set('target_lang', map[target] || 'EN');
       // 原文是中文时明确告诉 DeepL，避免短句判错方向
       if (detectByScript(clean) === 'zh' && map[target] !== 'ZH') body.set('source_lang', 'ZH');
-      const json = await fetchJSON(endpoint, {
-        method: 'POST',
-        headers: {
-          Authorization: `DeepL-Auth-Key ${apiKey}`,
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: body.toString(),
-      });
-      const hit = json?.translations?.[0];
-      const out = hit?.text;
-      if (!out) throw new Error('DeepL 返回空内容');
-      const detected = String(hit?.detected_source_language || local || '').toLowerCase().slice(0, 5) || 'unknown';
-      return { ok: true, text: out, detected, detectedLabel: langLabel(detected) || detected, provider: 'deepl' };
+      const started = Date.now();
+      const audit = { kind: 'translation', feature, providerId: 'deepl', vendor: 'deepl', providerLabel: 'DeepL', model: 'deepl' };
+      try {
+        const json = await fetchJSON(endpoint, {
+          method: 'POST',
+          headers: {
+            Authorization: `DeepL-Auth-Key ${apiKey}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: body.toString(),
+        });
+        const hit = json?.translations?.[0];
+        const out = hit?.text;
+        if (!out) throw new Error('DeepL 返回空内容');
+        const detected = String(hit?.detected_source_language || local || '').toLowerCase().slice(0, 5) || 'unknown';
+        recordAiUsage({ ...audit, httpStatus: 200, durationMs: Date.now() - started });
+        return { ok: true, text: out, detected, detectedLabel: langLabel(detected) || detected, provider: 'deepl' };
+      } catch (err) {
+        recordAiUsage({ ...audit, ok: false, httpStatus: /^HTTP (\d+)/.exec(err.message)?.[1] || null,
+          durationMs: Date.now() - started, error: err.message, errorCode: err.name === 'AbortError' ? 'timeout' : 'request-failed' });
+        throw err;
+      }
     }
 
     return { ok: false, provider: st.provider, reason: '未知的翻译 provider' };
