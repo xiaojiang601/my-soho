@@ -52,7 +52,7 @@ export function piProfit(p, rates) {
 }
 
 /**
- * 应收账龄：只统计未付清且未完成的 PI。
+ * 应收账龄：统计所有未付清的 PI，已完成但没收齐的也算（钱压着就是应收）。
  * 账龄天数从「交期」起算（没交期就从开单日），因为交期才是合同约定的付款时点。
  */
 export function agingBuckets() {
@@ -67,11 +67,10 @@ export function agingBuckets() {
   ];
 
   db().pis.forEach((p) => {
-    if (p.order === '已完成') return;
     const gap = piTotal(p) - piPaid(p);
     if (gap <= 0.005) return;
     const base = p.ship || p.date;
-    const overdue = base ? -diffDays(base, day) : 0;
+    const overdue = base ? diffDays(base, day) : 0;
     const cny = toCNY(rates, gap, p.cur);
     const b = buckets.find((x) => overdue >= x.min && overdue <= x.max) || buckets[buckets.length - 1];
     b.amountCNY += cny;

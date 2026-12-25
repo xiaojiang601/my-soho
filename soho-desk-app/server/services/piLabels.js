@@ -117,7 +117,7 @@ export async function piLabelsFor(lang) {
     messages: [{ role: 'user', content: prompt }],
     temperature: 0.1,
     maxTokens: 400,
-    feature: 'pi.labels',
+    feature: 'doc:pi-labels',
   });
   if (!r.ok) {
     return { labels: { ...base, ...PI_EN }, source, reason: r.reason || '模型不可用，PI 抬头已退回英文' };

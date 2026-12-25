@@ -275,7 +275,7 @@ export async function labelsFor(lang) {
     messages: [{ role: 'user', content: prompt }],
     temperature: 0.1,
     maxTokens: 1200,
-    feature: 'quotation.translate',
+    feature: 'doc:quote-labels',
   });
   if (!r.ok) return { labels: EN, source: 'fallback', reason: r.reason || '模型不可用' };
 

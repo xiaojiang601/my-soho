@@ -18,6 +18,7 @@ import path from 'node:path';
 import { db } from '../db/index.js';
 import { findMedia, mediaAbsPath } from './media.js';
 import { findMsg } from './conversation.js';
+import { logLlmCall } from './llmLog.js';
 import { recordAiUsage } from './aiUsage.js';
 
 const TIMEOUT = 60000;   // 音频比文本慢，放宽到 60s
@@ -44,7 +45,7 @@ export function transcribeReady(settings) {
  * @param {object} settings db().settings
  * @returns {Promise<{ok:boolean, text?:string, lang?:string, seconds?:number, reason?:string}>}
  */
-export async function transcribeMessage(msgId, settings) {
+export async function transcribeMessage(msgId, settings, feature = 'transcribe') {
   const m = findMsg(msgId);
   if (!m) return { ok: false, reason: '消息不存在' };
   if (m.kind !== 'audio') return { ok: false, reason: '这条消息不是语音' };
@@ -76,8 +77,9 @@ export async function transcribeMessage(msgId, settings) {
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT);
   const started = Date.now();
   const openai = cfg.baseUrl.includes('openai.com');
+  const baseLog = { feature, provider: 'transcribe', label: openai ? 'Whisper' : '转写服务', model: cfg.model };
   const audit = {
-    kind: 'speech-to-text', feature: 'message.transcribe',
+    kind: 'speech-to-text', feature,
     providerId: openai ? 'whisper' : 'custom', providerLabel: openai ? 'OpenAI Whisper' : '自定义转写服务',
     vendor: 'stt', model: cfg.model,
   };
@@ -95,11 +97,13 @@ export async function transcribeMessage(msgId, settings) {
     if (!res.ok) {
       const msg = json?.error?.message || text.slice(0, 200);
       const reason = `HTTP ${res.status}: ${msg}`;
+      logLlmCall({ ...baseLog, ok: false, status: res.status, latencyMs: durationMs, error: msg });
       recordAiUsage({ ...audit, ok: false, httpStatus: res.status, durationMs, error: reason, errorCode: 'request-failed' });
       return { ok: false, reason };
     }
     const out = String(json?.text || text || '').trim();
     if (!out) {
+      logLlmCall({ ...baseLog, ok: false, status: res.status, latencyMs: durationMs, error: '转写结果为空' });
       recordAiUsage({ ...audit, ok: false, httpStatus: res.status, durationMs, usage: json?.usage,
         error: '转写结果为空（可能是背景噪音，或者文件损坏）', errorCode: 'empty-result' });
       return { ok: false, reason: '转写结果为空（可能是背景噪音，或者文件损坏）' };
@@ -112,11 +116,14 @@ export async function transcribeMessage(msgId, settings) {
       provider: openai ? 'whisper' : 'custom',
       ts: new Date().toISOString(),
     };
+    logLlmCall({ ...baseLog, ok: true, status: res.status, latencyMs: durationMs });
     recordAiUsage({ ...audit, httpStatus: res.status, durationMs, usage: json?.usage, audioDurationSec: json?.duration });
     m.transcript = transcript;
     return { ok: true, ...transcript };
   } catch (err) {
     const reason = err.name === 'AbortError' ? '转写超时（60s）' : '网络错误：' + err.message;
+    logLlmCall({ ...baseLog, ok: false, status: 0, latencyMs: Date.now() - started,
+      error: err.name === 'AbortError' ? '转写超时（60s）' : err.message });
     recordAiUsage({ ...audit, ok: false, durationMs: Date.now() - started, error: reason,
       errorCode: err.name === 'AbortError' ? 'timeout' : 'request-failed' });
     return { ok: false, reason };

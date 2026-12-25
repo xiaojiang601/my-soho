@@ -167,7 +167,7 @@ export async function draftEmail({ scene = 'inquiry', data = {}, lang = 'en', to
       settings,
       temperature: 0.5,
       maxTokens: 1600,
-      feature: 'email.draft',
+      feature: `ai:draft:${scene}`,
       messages: [{ role: 'user', content: prompt }],
     });
     if (!r.ok) throw new Error(r.reason || 'LLM 调用失败');

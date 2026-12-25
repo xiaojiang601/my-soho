@@ -70,7 +70,7 @@ export function registerInboxRoutes(app) {
     let sendText = text;
     let translation = null;
     if (target && !alreadyIn(text, target)) {
-      const r = await translateAuto({ text, target, settings: db().settings });
+      const r = await translateAuto({ text, target, settings: db().settings, feature: 'translate:send' });
       if (r.mocked) {
         return fail(res, 400, `翻译服务未配置 Key，没法译成${targetLabel}；请先在「设置」填 Key，或把发送语种切到「不翻译」`);
       }
@@ -153,7 +153,7 @@ export function registerInboxRoutes(app) {
     const asked = String(b.target || 'auto');
     const target = asked === 'raw' ? '' : asked === 'auto' ? convLang(c) : asked;
     if (rawCap && target && !alreadyIn(rawCap, target)) {
-      const r = await translateAuto({ text: rawCap, target, settings: db().settings });
+      const r = await translateAuto({ text: rawCap, target, settings: db().settings, feature: 'translate:send-media' });
       if (r.mocked) return fail(res, 400, `翻译服务未配置 Key，没法译成${langLabel(target)}；可把发送语种切到「不翻译」`);
       if (!r.ok) return fail(res, 502, `译成${langLabel(target)}失败：${r.reason || '翻译服务不可用'}`);
       sendCap = r.text;
@@ -267,7 +267,7 @@ export function registerInboxRoutes(app) {
 
   /** 语音转文字：只处理 kind==='audio' 且有文件本体的消息 */
   app.post('/api/messages/:id/transcribe', wrap(async (req, res) => {
-    const r = await transcribeMessage(req.params.id, db().settings);
+    const r = await transcribeMessage(req.params.id, db().settings, 'transcribe:manual');
     if (!r.ok && r.needConfig) return fail(res, 400, r.reason);
     if (!r.ok) return fail(res, 502, r.reason);
     if (!r.cached) {
@@ -424,7 +424,7 @@ export function registerInboxRoutes(app) {
     const target = req.body?.target || (m.dir === 'in'
       ? (db().settings.translate.target || 'zh')
       : convLang(findConv(m.convId)));
-    const r = await translateAuto({ text: m.text, target, settings: db().settings });
+    const r = await translateAuto({ text: m.text, target, settings: db().settings, feature: 'translate:manual' });
     if (!r.ok) return fail(res, 502, r.reason || '翻译失败');
     m.lang = r.detected && r.detected !== 'unknown' ? r.detected : m.lang;
     if (r.skipped) {
@@ -461,7 +461,7 @@ export function registerInboxRoutes(app) {
     const errors = [];
     for (const m of todo) {
       const target = db().settings.translate.target || 'zh';
-      const r = await translateAuto({ text: m.text, target, settings: db().settings });
+      const r = await translateAuto({ text: m.text, target, settings: db().settings, feature: 'translate:retranslate' });
       if (r.ok) {
         m.lang = r.detected && r.detected !== 'unknown' ? r.detected : m.lang;
         if (r.skipped) {

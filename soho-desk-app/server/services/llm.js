@@ -6,9 +6,10 @@
  * - 密钥只存在服务端 db.json，对外接口只暴露 hasKey 布尔值
  */
 
-const TIMEOUT = 25000;
-
+import { logLlmCall } from './llmLog.js';
 import { recordAiUsage } from './aiUsage.js';
+
+const TIMEOUT = 25000;
 
 export const PRESETS = {
   deepseek: { label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
@@ -120,14 +121,23 @@ async function callOnce(p, { messages, temperature, maxTokens, feature = 'chat' 
     const latencyMs = Date.now() - started;
     if (!res.ok) {
       const msg = json?.error?.message || json?.message || text.slice(0, 200);
+      logLlmCall({
+        feature, provider: p.id, label: p.label, model: p.model,
+        ok: false, status: res.status, latencyMs, error: msg,
+      });
       const err = new Error(`HTTP ${res.status}: ${msg}`);
       err.status = res.status;
       err.latencyMs = latencyMs;
+      err.logged = true;
       throw err;
     }
     const out = String(json?.choices?.[0]?.message?.content || '')
       .replace(/^```[a-z]*\s*/i, '').replace(/```\s*$/, '').trim();
     if (!out) throw new Error('模型返回空内容');
+    logLlmCall({
+      feature, provider: p.id, label: p.label, model: json?.model || p.model,
+      ok: true, status: res.status, latencyMs, usage: json?.usage || null,
+    });
     const result = {
       ok: true,
       text: out,
@@ -140,6 +150,13 @@ async function callOnce(p, { messages, temperature, maxTokens, feature = 'chat' 
     recordAiUsage({ ...audit, model: result.model, httpStatus: res.status, durationMs: latencyMs, usage: result.usage });
     return result;
   } catch (err) {
+    if (!err.logged) {
+      logLlmCall({
+        feature, provider: p.id, label: p.label, model: p.model,
+        ok: false, status: err.status || 0, latencyMs: Date.now() - started,
+        error: err.name === 'AbortError' ? '请求超时' : err.message,
+      });
+    }
     const timeout = err.name === 'AbortError';
     recordAiUsage({ ...audit, ok: false, httpStatus: err.status, durationMs: err.latencyMs || Date.now() - started,
       error: err.message, errorCode: timeout ? 'timeout' : 'request-failed' });
@@ -217,7 +234,7 @@ export async function testProvider({ settings, id }) {
       messages: [{ role: 'user', content: 'Reply with exactly: OK' }],
       temperature: 0,
       maxTokens: 16,
-      feature: 'model.connection-test',
+      feature: 'llm:test',
     });
     return { ok: true, label: p.label, model: r.model, latencyMs: r.latencyMs, text: r.text, usage: r.usage };
   } catch (err) {

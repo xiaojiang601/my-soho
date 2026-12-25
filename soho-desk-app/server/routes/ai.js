@@ -18,9 +18,9 @@ export function registerAiRoutes(app) {
     const r = await llmChat({
       settings: db().settings,
       prefer: req.body?.prefer || undefined,
-      feature: 'model.preview',
       temperature: 0.2,
       maxTokens: 120,
+      feature: 'llm:preview',
       messages: [{ role: 'user', content: String(req.body?.text || 'Say OK').slice(0, 500) }],
     });
     ok(res, r);
@@ -31,6 +31,7 @@ export function registerAiRoutes(app) {
       text: req.body?.text || 'Please confirm the delivery date.',
       target: req.body?.target || db().settings.translate.target,
       settings: db().settings,
+      feature: 'translate:test',
     });
     ok(res, r);
   }));
