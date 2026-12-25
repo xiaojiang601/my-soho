@@ -1,0 +1,33 @@
+name: integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          node init.mjs
+          docker compose up -d --wait postgres redis
+          npm ci --ignore-scripts
+          npx prisma generate --schema apps/api/prisma/schema.prisma
+          npx prisma migrate deploy --schema apps/api/prisma/schema.prisma
+          npm run build
+          npm run typecheck --workspaces
+          node apps/api/dist/main.js &
+          node apps/website/.output/server/index.mjs &
+          python3 -m http.server 5173 -d apps/admin/dist &
+          curl -fsS --retry 10 --retry-connrefused http://localhost:4000/api/v1/health
+          export HGP_TEST=1
+          npm test
+          node tests/ai.cjs
+          node tests/queue.cjs
+          npm install --prefix /tmp/browser-kit playwright@1.56.1
+          /tmp/browser-kit/node_modules/.bin/playwright install --with-deps chromium
+          NODE_PATH=/tmp/browser-kit/node_modules node tests/browser.cjs
+          sh ops/backup.sh
+          sh ops/restore-test.sh "$(ls backups/*.dump | head -1)"

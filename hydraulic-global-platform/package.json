@@ -1,0 +1,16 @@
+{
+  "name": "hydraulic-global-platform",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "test": "node --test tests/*.mjs",
+    "dev": "node dev.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  },
+  "workspaces": [
+    "apps/*"
+  ]
+}

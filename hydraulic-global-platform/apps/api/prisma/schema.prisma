@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       String    @id @default(uuid())
+  email    String    @unique
+  hash     String
+  role     String
+  active   Boolean   @default(true)
+  sessions Session[]
+}
+
+model Session {
+  token   String   @id
+  userId  String
+  user    User     @relation(fields: [userId], references: [id])
+  expires DateTime
+}
+
+model Entry {
+  id       String  @id @default(uuid())
+  kind     String
+  code     String
+  facts    Json
+  internal Json
+  archived Boolean @default(false)
+  revision Int     @default(1)
+  pages    Page[]
+
+  @@unique([kind, code])
+}
+
+model Page {
+  id        String    @id @default(uuid())
+  entryId   String
+  entry     Entry     @relation(fields: [entryId], references: [id])
+  lang      String
+  draft     Json
+  live      Json?
+  state     String    @default("DRAFT")
+  rev       Int       @default(1)
+  sourceRev Int       @default(0)
+  path      String?   @unique
+  updated   DateTime  @updatedAt
+  published DateTime?
+  reviewer  String?
+  routes    Route[]
+
+  @@unique([entryId, lang])
+}
+
+model Route {
+  path   String @id
+  pageId String
+  page   Page   @relation(fields: [pageId], references: [id])
+}
+
+model Log {
+  id       String   @id @default(uuid())
+  actor    String
+  action   String
+  target   String
+  snapshot Json?
+  time     DateTime @default(now())
+
+  @@index([target, time])
+}
+
+model Inquiry {
+  id      String   @id @default(uuid())
+  key     String   @unique
+  payload Json
+  status  String   @default("NEW")
+  owner   String?
+  mail    String   @default("PENDING")
+  created DateTime @default(now())
+  notes   Note[]
+}
+
+model Note {
+  id        String   @id @default(uuid())
+  inquiryId String
+  inquiry   Inquiry  @relation(fields: [inquiryId], references: [id])
+  body      String
+  actor     String
+  time      DateTime @default(now())
+}
+
+model Setting {
+  key   String @id
+  value Json
+}
+
+model Job {
+  id      String   @id @default(uuid())
+  key     String   @unique
+  input   Json
+  state   String   @default("WAITING")
+  result  Json?
+  created DateTime @default(now())
+}
+
+model Asset {
+  id      String  @id @default(uuid())
+  type    String
+  name    String
+  private Boolean
+  data    Bytes
+}
