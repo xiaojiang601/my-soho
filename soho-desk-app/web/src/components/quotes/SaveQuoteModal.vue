@@ -33,7 +33,7 @@ const form = ref(editing.value
       items: (props.quote.items || []).map((i) => ({ d: i.d, q: i.q, u: i.u })),
     }
   : {
-      custId: store.state.customers[0]?.id || '',
+      custId: props.draft.siteItems ? (props.draft.custId || '') : (store.state.customers[0]?.id || ''),
       cur: props.draft.cur || 'USD',
       valid: 15,
       date: nowStamp(),
@@ -41,7 +41,7 @@ const form = ref(editing.value
       payment: '',
       delivery: '',
       notes: '',
-      items: [{ d: '', q: props.draft.qty || 0, u: props.draft.price || 0 }],
+      items: props.draft.siteItems || [{ d: '', q: props.draft.qty || 0, u: props.draft.price || 0 }],
     });
 
 const total = computed(() => form.value.items.reduce((s, i) => s + (Number(i.q) || 0) * (Number(i.u) || 0), 0));
@@ -54,6 +54,8 @@ async function save() {
   if (!items.length) return toast('至少填写一行明细', 'error');
   if (!form.value.custId) return toast('请选择客户', 'error');
 
+  if (props.draft?.siteItems && items.some(i => !i.d.trim() || !(Number(i.u)>0) || !(Number(i.q)>0)))
+    return toast('请补齐产品、数量和单价', 'error');
   const payload = { ...form.value, items };
   if (!editing.value) {
     payload.cnyBase = props.draft.cnyBase;

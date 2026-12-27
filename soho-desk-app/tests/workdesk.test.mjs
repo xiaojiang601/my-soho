@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+test('isolated desk without a running website', async t => {
+  const cwd = process.cwd();
+  const temp = mkdtempSync(join(tmpdir(),'desk-test-'));
+  process.chdir(temp);
+  t.after(() => { process.chdir(cwd); rmSync(temp,{recursive:true,force:true}); });
+  const { createApp } = await import('../server/app.js');
+  const { createSession } = await import('../server/auth/password.js');
+  const server = createApp().listen(0,'127.0.0.1');
+  await new Promise(resolve => server.once('listening',resolve));
+  t.after(() => server.close());
+  const url = 'http://127.0.0.1:'+server.address().port+'/api/';
+  const headers = { Authorization:'Bearer '+createSession('test').token, 'Content-Type':'application/json' };
+  assert.equal((await fetch(url+'state')).status,401);
+  const get = async path => {
+    const res = await fetch(url+path,{headers});
+    assert.equal(res.status,200,path);
+    return (await res.json()).data;
+  };
+  const before = await get('state');
+  const site = url+'site/admin/';
+  assert.equal((await fetch(site+'entries')).status,401);
+  assert.equal((await fetch(site+'entries',{headers})).status,403);
+  assert.equal((await fetch(site+'users',{headers})).status,404);
+  const session = createSession('admin');
+  const owner = {Authorization:'Bearer '+session.token};
+  assert.equal((await fetch(site+'entries',{headers:owner})).status,403);
+  await fetch(url+'auth/logout',{method:'POST',headers:owner});
+  assert.equal((await fetch(site+'entries',{headers:owner})).status,401);
+  for (const path of ['customers','dashboard','todos','inbox']) await get(path);
+  assert.deepEqual((await get('state')).pis,before.pis);
+  assert.deepEqual((await get('state')).quotes,before.quotes);
+
+  const post = async (path,body) => fetch(url+path,{headers,method:'POST',body:JSON.stringify(body)});
+  const lead = {id:crypto.randomUUID(),email:'test-1@example.invalid',company:'Test',name:'Buyer',country:'US',summary:'Pump × 2'};
+  assert.equal((await fetch(url+'site/customer',{method:'POST'})).status,401);
+  assert.equal((await post('site/customer',{})).status,400);
+  const [a,b] = await Promise.all([1,2].map(async () => (await (await post('site/customer',lead)).json()).data));
+  assert.equal(a.id,b.id);
+  assert.equal([a,b].filter(x=>x.repeated).length,1);
+  const another = {...lead,id:crypto.randomUUID(),email:lead.email.toUpperCase()};
+  assert.equal((await post('site/customer',another)).status,409);
+  assert.equal((await post('site/customer',{...another,customerId:a.id})).status,200);
+  const after = await get('state');
+  assert.equal(after.customers.length,before.customers.length+1);
+  assert.equal(after.customers.find(c=>c.id===a.id).logs.length,2);
+  assert.deepEqual(after.pis,before.pis);
+  assert.deepEqual(after.quotes,before.quotes);
+  assert.equal((await post('customers',{company:'Manual'})).status,200);
+  assert.equal((await post('quotes',{product:'Manual',qty:2,price:10,custId:a.id})).status,200);
+  assert.equal((await get('state')).quotes.at(-1).items[0].u,10);
+});

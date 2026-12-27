@@ -1,0 +1,226 @@
+/**
+ * HUANYU GLOBAL · Product & Operations Schema v2.1
+ * Formal baseline: ProductType -> ProductSeries -> ProductModel.
+ * Public product data and private supplier/cost data are intentionally separated.
+ * This file is a contract/reference implementation; adapt Prisma persistence and DTO validation together.
+ */
+
+export type Lang = 'zh' | 'en' | 'id' | 'vi' | 'th';
+export type LaunchStage = 'launch' | 'phase_2' | 'phase_3' | 'planned';
+export type RecordStatus = 'draft' | 'pending' | 'published' | 'archived';
+export type IndexState = 'index' | 'noindex_draft' | 'noindex_unreviewed' | 'noindex_thin' | 'noindex_manual' | 'redirect301';
+export type AttributeValue = string | number | boolean | number[];
+export type AttributeType = 'text' | 'number' | 'range' | 'enum' | 'boolean' | 'dimension' | 'number_with_condition';
+export type FrontBlock = 'hero.keyspec' | 'hero.buybox' | 'tab.specs' | 'tab.dims' | 'tab.control' | 'tab.performance' | 'tab.xref' | 'downloads' | 'related' | 'card.list' | 'compare' | 'jsonld' | 'pdf.datasheet';
+
+export interface LocalizedText {
+  zh?: string; en?: string; id?: string; vi?: string; th?: string;
+}
+export interface AttributeDef {
+  key: string; label: LocalizedText; group: string; type: AttributeType; unit?: string;
+  enumValues?: AttributeValue[]; required: boolean; filterable: boolean; comparable: boolean;
+  blocks: FrontBlock[]; jsonLdProperty?: string; description?: LocalizedText;
+  validation?: { min?: number; max?: number; precision?: number; requiredCondition?: string };
+}
+export interface ProductType {
+  id: string; code: string; name: LocalizedText; slug: string; description?: LocalizedText;
+  parentTypeId?: string; attributeTemplate: AttributeDef[]; requiredAttributeKeys: string[];
+  launchStage: LaunchStage; status: 'active' | 'inactive'; version: number;
+  createdAt: string; updatedAt: string;
+}
+export interface ProductSeries {
+  id: string; code: string; name: LocalizedText; slug: string; productTypeId: string;
+  inheritedAttributeKeys: string[]; attributeOverrides: Partial<Record<string, Partial<AttributeDef>>>;
+  defaultValues: Record<string, AttributeValue>; modelCount: number;
+  status: 'active' | 'inactive' | 'review_required'; version: number;
+  createdAt: string; updatedAt: string;
+}
+export interface ProductContentLocale {
+  lang: Lang; name: string; shortDescription?: string; description?: string;
+  seoTitle?: string; seoDescription?: string; h1?: string;
+  reviewStatus: 'not_started' | 'machine_draft' | 'in_review' | 'approved' | 'published';
+  reviewedBy?: string; reviewedAt?: string; sourceHash?: string;
+}
+export interface ProductFile {
+  id: string; type: 'datasheet' | 'drawing' | 'step' | 'catalogue' | 'checklist' | 'certificate';
+  title: LocalizedText; filename: string; lang: Lang | 'multi'; version: string; sizeBytes: number;
+  storageKey: string; access: 'public' | 'email_gate' | 'internal'; state: 'active' | 'archived';
+  applicableModelCodes?: string[]; uploadedBy: string; uploadedAt: string;
+}
+export interface ProductRelation {
+  type: 'same_series' | 'replacement' | 'accessory' | 'compatible';
+  targetModelId: string; note?: LocalizedText; compatibilityStatus?: 'verified' | 'candidate' | 'not_compatible';
+  verifiedBy?: string; verifiedAt?: string;
+}
+export interface ProductModel {
+  id: string; code: string; slug: string; productTypeId: string; productSeriesId: string;
+  categoryId: string; names: Partial<Record<Lang, ProductContentLocale>>;
+  /** Final measured/model-specific values. Missing keys may inherit series defaults only where explicitly allowed. */
+  attributes: Record<string, AttributeValue>;
+  attributeSources?: Record<string, 'type_default' | 'series_default' | 'model_measured' | 'manual_verified'>;
+  commercial: { moq?: number; sampleLead?: string; batchLead?: string; incoterms: string[]; shippingPorts?: string[]; packing?: string; priceVisible: false };
+  files: ProductFile[]; relations: ProductRelation[];
+  media: Array<{ role: 'main' | 'gallery' | 'drawing'; storageKey: string; alt: LocalizedText }>;
+  seo: { canonicalByLang?: Partial<Record<Lang, string>>; manualNoindex?: boolean; redirectFrom?: string[] };
+  status: RecordStatus; indexState: IndexState; version: number;
+  createdAt: string; updatedAt: string; updatedBy: string; publishedAt?: string;
+}
+
+/** Supplier and cost domain: never import these types into public storefront DTOs. */
+export interface Supplier {
+  id: string; code: string; legalName: string; displayName: string; country: string; region?: string;
+  address?: string; contacts: Array<{ name: string; role?: string; email?: string; phone?: string; whatsapp?: string }>;
+  capabilities: string[]; certifications: Array<{ name: string; number?: string; validUntil?: string; verification: 'verified' | 'pending' | 'expired' }>;
+  qualityStatus: 'pending' | 'qualified' | 'suspended' | 'rejected'; auditNotesInternal?: string;
+  status: 'active' | 'inactive'; createdAt: string; updatedAt: string;
+}
+export interface SupplierProduct {
+  id: string; supplierId: string; productTypeId: string; seriesId?: string; modelId?: string;
+  supplierModelCode?: string; capability: 'oem' | 'odm' | 'standard_supply' | 'repair'; leadTime?: string;
+  moq?: number; qualityGrade?: string; isPrimary: boolean; status: 'active' | 'inactive';
+}
+export interface SupplierCost {
+  id: string; supplierId: string; supplierProductId: string; currency: string; unitCost: number;
+  toolingCost?: number; packagingCost?: number; domesticFreight?: number; exportHandling?: number;
+  validFrom: string; validTo?: string; minimumQuantity?: number; internalNote?: string;
+  createdBy: string; approvedBy?: string; approvedAt?: string;
+}
+export interface CustomerQuote {
+  id: string; inquiryId: string; customerId: string; version: number; currency: string;
+  lines: Array<{ modelId?: string; description: string; quantity: number; customerUnitPrice?: number; leadTime?: string }>;
+  incoterm?: string; destination?: string; paymentTerms?: string; validityDays?: number;
+  internalCostSnapshotId?: string; grossMargin?: number; approvalStatus: 'draft' | 'pending_approval' | 'approved' | 'rejected' | 'sent';
+  customerDocumentKey?: string; createdBy: string; approvedBy?: string; sentAt?: string;
+}
+
+export interface InquiryParameterSnapshot {
+  modelId?: string; modelCode?: string; modelVersion?: number;
+  productTypeCode?: string; attributes: Record<string, AttributeValue>;
+}
+export interface Inquiry {
+  id: string; customerId?: string; company: string; country: string; contactName: string;
+  email: string; whatsapp?: string; requestedModels: string[]; quantity?: number;
+  operatingPressure?: string; application?: string; message?: string; attachmentKeys: string[];
+  parameterSnapshots: InquiryParameterSnapshot[]; sourcePath?: string; utm?: Record<string, string>;
+  status: 'new' | 'replied' | 'technical_review' | 'quoted' | 'won' | 'lost' | 'spam';
+  assignedTo?: string; createdAt: string; updatedAt: string;
+}
+
+export interface PublishContext { enabledLanguages: Lang[]; pageWordCount: number; categoryModelCount?: number; hasIndependentSearchIntent?: boolean; }
+export interface GateIssue { rule: string; field?: string; message: string; level: 'error' | 'warn'; }
+
+/** Product-type required fields, not a global required-attribute list. */
+export const PRODUCT_TYPE_REQUIRED_FIELDS: Record<string, string[]> = {
+  external_gear_pump: ['displacement', 'pressure_rated', 'speed_range', 'rotation', 'mount_flange', 'port_thread'],
+  internal_gear_pump: ['displacement', 'pressure_rated', 'speed_range', 'rotation', 'mounting_type'],
+  vane_pump: ['displacement', 'pressure_rated', 'speed_range', 'vane_structure', 'rotation'],
+  axial_piston_pump: ['displacement', 'pressure_rated', 'control_type', 'rotation', 'mounting_flange'],
+  hydraulic_valve: ['nominal_size', 'rated_flow', 'pressure_rated', 'valve_function', 'mounting_standard'],
+  hydraulic_motor: ['displacement', 'pressure_rated', 'speed_range', 'torque', 'mounting_type'],
+  hydraulic_power_unit: ['motor_power', 'rated_flow', 'pressure_rated', 'tank_volume', 'voltage'],
+};
+
+export const ATTRIBUTE_TEMPLATES: Record<string, AttributeDef[]> = {
+  external_gear_pump: [
+    { key: 'displacement', label: { zh: '排量', en: 'Displacement' }, group: 'performance', type: 'number', unit: 'cm³/rev', required: true, filterable: true, comparable: true, blocks: ['hero.keyspec','tab.specs','card.list','compare','pdf.datasheet'] },
+    { key: 'pressure_rated', label: { zh: '额定压力', en: 'Rated pressure' }, group: 'performance', type: 'number', unit: 'bar', required: true, filterable: true, comparable: true, blocks: ['hero.keyspec','tab.specs','compare','pdf.datasheet'] },
+    { key: 'pressure_peak', label: { zh: '峰值压力', en: 'Peak pressure' }, group: 'performance', type: 'number_with_condition', unit: 'bar', required: false, filterable: false, comparable: true, blocks: ['tab.specs','pdf.datasheet'], description: { zh: '必须注明允许工作制', en: 'Specify permitted duty cycle' } },
+    { key: 'speed_range', label: { zh: '转速范围', en: 'Speed range' }, group: 'performance', type: 'range', unit: 'rpm', required: true, filterable: false, comparable: true, blocks: ['hero.keyspec','tab.specs','pdf.datasheet'] },
+    { key: 'rotation', label: { zh: '旋向', en: 'Rotation' }, group: 'interface', type: 'enum', enumValues: ['clockwise','counterclockwise','reversible'], required: true, filterable: true, comparable: true, blocks: ['hero.keyspec','tab.specs','compare','pdf.datasheet'] },
+    { key: 'mount_flange', label: { zh: '安装法兰', en: 'Mounting flange' }, group: 'interface', type: 'enum', required: true, filterable: true, comparable: true, blocks: ['hero.keyspec','tab.dims','compare','pdf.datasheet'] },
+    { key: 'port_thread', label: { zh: '油口螺纹', en: 'Port thread' }, group: 'interface', type: 'enum', required: true, filterable: true, comparable: true, blocks: ['hero.keyspec','tab.dims','compare','pdf.datasheet'] },
+    { key: 'shaft_end', label: { zh: '轴头形式', en: 'Shaft end' }, group: 'interface', type: 'enum', required: false, filterable: true, comparable: true, blocks: ['tab.dims','compare','pdf.datasheet'] },
+    { key: 'weight', label: { zh: '重量', en: 'Weight' }, group: 'physical', type: 'number', unit: 'kg', required: false, filterable: false, comparable: true, blocks: ['tab.specs','compare','pdf.datasheet'], jsonLdProperty: 'weight' },
+  ],
+  hydraulic_valve: [
+    { key: 'nominal_size', label: { zh: '公称通径', en: 'Nominal size' }, group: 'performance', type: 'enum', required: true, filterable: true, comparable: true, blocks: ['hero.keyspec','tab.specs','compare'] },
+    { key: 'rated_flow', label: { zh: '额定流量', en: 'Rated flow' }, group: 'performance', type: 'number', unit: 'L/min', required: true, filterable: true, comparable: true, blocks: ['hero.keyspec','tab.specs','compare'] },
+    { key: 'pressure_rated', label: { zh: '额定压力', en: 'Rated pressure' }, group: 'performance', type: 'number', unit: 'bar', required: true, filterable: true, comparable: true, blocks: ['hero.keyspec','tab.specs','compare'] },
+    { key: 'valve_function', label: { zh: '阀机能', en: 'Valve function' }, group: 'control', type: 'text', required: true, filterable: true, comparable: true, blocks: ['tab.control','compare'] },
+    { key: 'voltage', label: { zh: '线圈电压', en: 'Coil voltage' }, group: 'control', type: 'enum', required: false, filterable: true, comparable: true, blocks: ['tab.control','compare'] },
+    { key: 'mounting_standard', label: { zh: '安装标准', en: 'Mounting standard' }, group: 'interface', type: 'text', required: true, filterable: true, comparable: true, blocks: ['tab.dims','compare'] },
+  ],
+  hydraulic_power_unit: [
+    { key: 'motor_power', label: { zh: '电机功率', en: 'Motor power' }, group: 'performance', type: 'number', unit: 'kW', required: true, filterable: true, comparable: true, blocks: ['hero.keyspec','tab.specs','compare'] },
+    { key: 'rated_flow', label: { zh: '额定流量', en: 'Rated flow' }, group: 'performance', type: 'number', unit: 'L/min', required: true, filterable: true, comparable: true, blocks: ['hero.keyspec','tab.specs','compare'] },
+    { key: 'pressure_rated', label: { zh: '系统压力', en: 'System pressure' }, group: 'performance', type: 'number', unit: 'bar', required: true, filterable: true, comparable: true, blocks: ['hero.keyspec','tab.specs','compare'] },
+    { key: 'tank_volume', label: { zh: '油箱容积', en: 'Tank capacity' }, group: 'physical', type: 'number', unit: 'L', required: true, filterable: true, comparable: true, blocks: ['hero.keyspec','tab.specs','compare'] },
+    { key: 'voltage', label: { zh: '电源电压', en: 'Supply voltage' }, group: 'electrical', type: 'text', required: true, filterable: true, comparable: true, blocks: ['tab.specs','compare'] },
+  ],
+};
+
+export const LANGUAGE_ROLLOUT: Record<Lang, { stage: LaunchStage; enabledByDefault: boolean; requiresHumanReview: boolean }> = {
+  zh: { stage: 'launch', enabledByDefault: true, requiresHumanReview: false },
+  en: { stage: 'launch', enabledByDefault: true, requiresHumanReview: true },
+  id: { stage: 'phase_2', enabledByDefault: false, requiresHumanReview: true },
+  vi: { stage: 'phase_2', enabledByDefault: false, requiresHumanReview: true },
+  th: { stage: 'phase_3', enabledByDefault: false, requiresHumanReview: true },
+};
+
+export function getEffectiveAttributes(type: ProductType, series: ProductSeries, model: ProductModel): Record<string, AttributeValue> {
+  const inherited = { ...series.defaultValues, ...model.attributes };
+  // A type template is the whitelist. Unknown keys are not silently exposed on the storefront.
+  const allowed = new Set(type.attributeTemplate.map(a => a.key));
+  return Object.fromEntries(Object.entries(inherited).filter(([key]) => allowed.has(key)));
+}
+
+export function validateProductModel(model: ProductModel, type: ProductType, context: PublishContext): GateIssue[] {
+  const issues: GateIssue[] = [];
+  if (!model.code.trim()) issues.push({ rule: 'model_code', field: 'code', message: '型号编码必填', level: 'error' });
+  if (!model.categoryId) issues.push({ rule: 'category', field: 'categoryId', message: '必须选择有效末级分类', level: 'error' });
+  const required = new Set([...(type.requiredAttributeKeys || []), ...(PRODUCT_TYPE_REQUIRED_FIELDS[type.code] || [])]);
+  for (const key of required) if (model.attributes[key] === undefined || model.attributes[key] === '') {
+    issues.push({ rule: 'required_attribute', field: `attributes.${key}`, message: `缺少必填参数：${key}`, level: 'error' });
+  }
+  if (!model.files.some(f => f.type === 'datasheet' && f.state === 'active')) issues.push({ rule: 'datasheet', field: 'files', message: '至少需要一份有效规格书', level: 'error' });
+  if (!model.commercial.sampleLead || !model.commercial.batchLead || !model.commercial.incoterms.length) issues.push({ rule: 'commercial_terms', field: 'commercial', message: '样品交期、批量交期和贸易术语必须齐全', level: 'error' });
+  if (!model.media.some(m => m.role === 'main')) issues.push({ rule: 'main_image', field: 'media', message: '缺少主图，建议补充', level: 'warn' });
+  for (const lang of context.enabledLanguages) {
+    const locale = model.names[lang];
+    if (!locale || locale.reviewStatus !== 'approved') issues.push({ rule: 'locale_review', field: `names.${lang}`, message: `${lang} 语言内容未审校通过，不允许该语言页索引`, level: 'warn' });
+  }
+  if (context.pageWordCount < 200) issues.push({ rule: 'thin_content', message: '页面正文不足，需补充独立内容后再开放索引', level: 'warn' });
+  if (model.commercial.priceVisible !== false) issues.push({ rule: 'public_price', field: 'commercial.priceVisible', message: '公共产品页不得展示价格', level: 'error' });
+  return issues;
+}
+
+export function deriveIndexState(model: ProductModel, lang: Lang, context: PublishContext): IndexState {
+  if (model.status !== 'published') return 'noindex_draft';
+  if (model.seo.manualNoindex) return 'noindex_manual';
+  const locale = model.names[lang];
+  if (!locale || locale.reviewStatus !== 'approved') return 'noindex_unreviewed';
+  if (context.pageWordCount < 200 || (context.categoryModelCount !== undefined && context.categoryModelCount < 3 && !context.hasIndependentSearchIntent)) return 'noindex_thin';
+  return 'index';
+}
+
+/** Public DTO allow-list. Never serialize Supplier, SupplierCost or internal margin fields. */
+export function toPublicProduct(model: ProductModel, lang: Lang) {
+  const locale = model.names[lang];
+  return {
+    id: model.id, code: model.code, slug: model.slug, name: locale?.name ?? model.names.en?.name ?? model.code,
+    description: locale?.description, attributes: model.attributes,
+    commercial: { moq: model.commercial.moq, sampleLead: model.commercial.sampleLead, batchLead: model.commercial.batchLead, incoterms: model.commercial.incoterms },
+    files: model.files.filter(f => f.state === 'active' && f.access !== 'internal').map(({ id, type, title, filename, lang: fileLang, version, access }) => ({ id, type, title, filename, lang: fileLang, version, access })),
+  };
+}
+
+export function buildProductJsonLd(model: ProductModel, lang: Lang, type: ProductType) {
+  const locale = model.names[lang];
+  const props = type.attributeTemplate.filter(a => a.blocks.includes('jsonld') || a.jsonLdProperty).map(a => ({
+    '@type': 'PropertyValue', name: a.label[lang] || a.label.en || a.key,
+    value: model.attributes[a.key], unitText: a.unit,
+  })).filter(p => p.value !== undefined && p.value !== null && p.value !== '');
+  return {
+    '@context': 'https://schema.org', '@type': 'Product', name: locale?.name || model.code, sku: model.code,
+    description: locale?.description, additionalProperty: props,
+    // Do not invent price, ratings, availability or offers data.
+  };
+}
+
+export const INTERNAL_DATA_ACCESS = {
+  supplierDirectory: ['admin', 'procurement', 'finance'],
+  supplierCost: ['admin', 'procurement', 'finance'],
+  grossMargin: ['admin', 'finance', 'sales_manager'],
+  customerQuote: ['admin', 'sales', 'sales_manager', 'finance'],
+  publicApi: [] as string[],
+} as const;
