@@ -1,0 +1,979 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["public", "internal"]
+}
+
+enum RecordStatus {
+  DRAFT
+  PENDING
+  PUBLISHED
+  ARCHIVED
+  @@schema("public")
+}
+enum ActiveStatus {
+  ACTIVE
+  INACTIVE
+  @@schema("public")
+}
+enum LocaleStage {
+  LAUNCH
+  PHASE_2
+  PHASE_3
+  PLANNED
+  @@schema("public")
+}
+enum LocaleStatus {
+  PLANNED
+  ENABLED
+  PUBLISHED
+  DISABLED
+  @@schema("public")
+}
+enum ReviewStatus {
+  NOT_STARTED
+  MACHINE_DRAFT
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+  REJECTED
+  @@schema("public")
+}
+enum AttributeDataType {
+  TEXT
+  NUMBER
+  BOOLEAN
+  ENUM
+  RANGE
+  DIMENSION
+  NUMBER_WITH_CONDITION
+  JSON
+  @@schema("public")
+}
+enum AttributeValueSource {
+  SERIES_DEFAULT
+  MODEL_MEASURED
+  MANUAL_VERIFIED
+  IMPORTED
+  @@schema("public")
+}
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+  EXPIRED
+  @@schema("public")
+}
+enum FileType {
+  DATASHEET
+  DRAWING
+  STEP
+  CATALOGUE
+  CHECKLIST
+  CERTIFICATE
+  OTHER
+  @@schema("public")
+}
+enum FileAccess {
+  PUBLIC
+  EMAIL_GATE
+  INTERNAL
+  @@schema("public")
+}
+enum FileStatus {
+  ACTIVE
+  ARCHIVED
+  QUARANTINED
+  @@schema("public")
+}
+enum ProductRelationType {
+  SAME_SERIES
+  REPLACEMENT
+  ACCESSORY
+  COMPATIBLE
+  @@schema("public")
+}
+enum CompatibilityStatus {
+  CANDIDATE
+  VERIFIED
+  NOT_COMPATIBLE
+  @@schema("public")
+}
+enum SupplierStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  @@schema("internal")
+}
+enum SupplierQualityStatus {
+  PENDING
+  QUALIFIED
+  SUSPENDED
+  REJECTED
+  @@schema("internal")
+}
+enum SupplierCapability {
+  OEM
+  ODM
+  STANDARD_SUPPLY
+  REPAIR
+  @@schema("internal")
+}
+enum CostApprovalStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  EXPIRED
+  @@schema("internal")
+}
+enum CostTaxMode {
+  TAX_INCLUDED
+  TAX_EXCLUDED
+  UNKNOWN
+  @@schema("internal")
+}
+enum CostBasis {
+  EXW
+  FOB
+  CIF
+  DDP
+  OTHER
+  @@schema("internal")
+}
+enum CustomerStatus {
+  LEAD
+  ACTIVE
+  INACTIVE
+  BLOCKED
+  @@schema("internal")
+}
+enum InquiryStatus {
+  NEW
+  ASSIGNED
+  REPLIED
+  TECHNICAL_REVIEW
+  QUOTED
+  WON
+  LOST
+  SPAM
+  @@schema("internal")
+}
+enum InquiryEventType {
+  PAGE_VIEW
+  PRODUCT_VIEW
+  DOWNLOAD
+  COMPARISON
+  FORM_SUBMITTED
+  EMAIL_SENT
+  STATUS_CHANGED
+  NOTE_ADDED
+  @@schema("internal")
+}
+enum QuoteStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  SENT
+  ACCEPTED
+  EXPIRED
+  CANCELLED
+  @@schema("internal")
+}
+enum ApprovalDecision {
+  PENDING
+  APPROVED
+  REJECTED
+  @@schema("internal")
+}
+enum UserStatus {
+  ACTIVE
+  INVITED
+  DISABLED
+  @@schema("internal")
+}
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  PUBLISH
+  UNPUBLISH
+  APPROVE
+  REJECT
+  EXPORT
+  LOGIN
+  LOGOUT
+  ACCESS_DENIED
+  ROLLBACK
+  @@schema("internal")
+}
+enum RedirectStatus {
+  ACTIVE
+  DISABLED
+  @@schema("public")
+}
+
+model Locale {
+  code          String       @id @db.VarChar(8)
+  englishName   String       @db.VarChar(80)
+  nativeName    String       @db.VarChar(80)
+  stage         LocaleStage
+  status        LocaleStatus @default(PLANNED)
+  isDefault     Boolean      @default(false)
+  isIndexable   Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  typeLocales   ProductTypeLocale[]
+  seriesLocales ProductSeriesLocale[]
+  modelLocales  ProductModelLocale[]
+  categoryLocales CategoryLocale[]
+  pageLocales   ContentPageLocale[]
+  files         ProductFile[]
+  @@index([status, stage])
+  @@schema("public")
+}
+
+model ProductType {
+  id              String   @id @default(cuid())
+  code            String   @unique @db.VarChar(80)
+  slug            String   @unique @db.VarChar(120)
+  status          ActiveStatus @default(ACTIVE)
+  templateVersion Int      @default(1)
+  description     String?  @db.Text
+  validationRules Json     @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  locales          ProductTypeLocale[]
+  attributeDefinitions AttributeDefinition[]
+  series           ProductSeries[]
+  models           ProductModel[]
+  supplierProducts SupplierProduct[]
+  @@index([status])
+  @@schema("public")
+}
+
+model ProductTypeLocale {
+  id            String @id @default(cuid())
+  productTypeId String
+  localeCode    String @db.VarChar(8)
+  name          String @db.VarChar(160)
+  description   String? @db.Text
+  productType   ProductType @relation(fields: [productTypeId], references: [id], onDelete: Cascade)
+  locale        Locale @relation(fields: [localeCode], references: [code], onDelete: Restrict)
+  @@unique([productTypeId, localeCode])
+  @@schema("public")
+}
+
+model AttributeDefinition {
+  id              String @id @default(cuid())
+  productTypeId   String
+  key             String @db.VarChar(100)
+  dataType        AttributeDataType
+  standardUnit    String? @db.VarChar(40)
+  precision       Int?
+  enumOptions     Json @default("[]")
+  validation      Json @default("{}")
+  requiredPolicy  Json @default("{}")
+  filterable      Boolean @default(false)
+  comparable      Boolean @default(false)
+  technicalCritical Boolean @default(false)
+  inheritable     Boolean @default(false)
+  frontBlocks     String[] @default([])
+  jsonLdProperty  String? @db.VarChar(100)
+  sortOrder       Int @default(0)
+  templateVersion Int @default(1)
+  status          ActiveStatus @default(ACTIVE)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  productType     ProductType @relation(fields: [productTypeId], references: [id], onDelete: Cascade)
+  seriesValues    SeriesAttributeValue[]
+  modelValues     ModelAttributeValue[]
+  @@unique([productTypeId, key])
+  @@index([productTypeId, status, sortOrder])
+  @@schema("public")
+}
+
+model ProductSeries {
+  id                String @id @default(cuid())
+  productTypeId     String
+  code              String @db.VarChar(100)
+  slug              String @db.VarChar(140)
+  status            ActiveStatus @default(ACTIVE)
+  version           Int @default(1)
+  inheritedAttributeKeys String[] @default([])
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  productType       ProductType @relation(fields: [productTypeId], references: [id], onDelete: Restrict)
+  locales           ProductSeriesLocale[]
+  defaultValues     SeriesAttributeValue[]
+  models            ProductModel[]
+  supplierProducts  SupplierProduct[]
+  @@unique([productTypeId, code])
+  @@unique([id, productTypeId])
+  @@index([productTypeId, status])
+  @@schema("public")
+}
+
+model ProductSeriesLocale {
+  id            String @id @default(cuid())
+  seriesId      String
+  localeCode    String @db.VarChar(8)
+  name          String @db.VarChar(180)
+  shortDescription String? @db.VarChar(500)
+  description   String? @db.Text
+  reviewStatus  ReviewStatus @default(NOT_STARTED)
+  reviewedById  String?
+  reviewedAt    DateTime?
+  series        ProductSeries @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  locale        Locale @relation(fields: [localeCode], references: [code], onDelete: Restrict)
+  @@unique([seriesId, localeCode])
+  @@schema("public")
+}
+
+model SeriesAttributeValue {
+  id              String @id @default(cuid())
+  seriesId        String
+  attributeDefinitionId String
+  value           Json
+  source           AttributeValueSource @default(SERIES_DEFAULT)
+  verifiedStatus  VerificationStatus @default(UNVERIFIED)
+  verifiedById    String?
+  verifiedAt      DateTime?
+  sourceNote      String? @db.Text
+  series          ProductSeries @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  attribute       AttributeDefinition @relation(fields: [attributeDefinitionId], references: [id], onDelete: Restrict)
+  @@unique([seriesId, attributeDefinitionId])
+  @@index([attributeDefinitionId, verifiedStatus])
+  @@schema("public")
+}
+
+model ProductModel {
+  id              String @id @default(cuid())
+  code            String @unique @db.VarChar(120)
+  slug            String @unique @db.VarChar(180)
+  productTypeId   String
+  seriesId        String
+  categoryId      String
+  status          RecordStatus @default(DRAFT)
+  version         Int @default(1)
+  publishedAt     DateTime?
+  archivedAt      DateTime?
+  publicMoq       String? @db.VarChar(120)
+  sampleLeadTime  String? @db.VarChar(120)
+  batchLeadTime   String? @db.VarChar(120)
+  incoterms       String[] @default([])
+  shippingPorts   String[] @default([])
+  packingNote     String? @db.Text
+  manualNoindex   Boolean @default(false)
+  createdById     String?
+  updatedById     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  productType     ProductType @relation(fields: [productTypeId], references: [id], onDelete: Restrict)
+  series          ProductSeries @relation(fields: [seriesId, productTypeId], references: [id, productTypeId], onDelete: Restrict)
+  category        Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  locales         ProductModelLocale[]
+  attributeValues ModelAttributeValue[]
+  files           ProductFile[]
+  media           ProductMedia[]
+  outgoingRelations ProductRelation[] @relation("RelationSource")
+  incomingRelations ProductRelation[] @relation("RelationTarget")
+  snapshots       ProductModelVersion[]
+  supplierProducts SupplierProduct[]
+  inquirySnapshots InquiryParameterSnapshot[]
+  requestedInquiries InquiryRequestedModel[]
+  quoteLines      QuoteLine[]
+  @@index([productTypeId, seriesId, status])
+  @@index([categoryId, status])
+  @@index([status, publishedAt])
+  @@schema("public")
+}
+
+model ProductModelLocale {
+  id              String @id @default(cuid())
+  modelId         String
+  localeCode      String @db.VarChar(8)
+  name            String @db.VarChar(180)
+  shortDescription String? @db.VarChar(500)
+  description     String? @db.Text
+  seoTitle        String? @db.VarChar(180)
+  seoDescription  String? @db.VarChar(320)
+  h1              String? @db.VarChar(180)
+  canonical       String? @db.VarChar(500)
+  reviewStatus    ReviewStatus @default(NOT_STARTED)
+  reviewedById    String?
+  reviewedAt      DateTime?
+  publishedAt     DateTime?
+  model           ProductModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  locale          Locale @relation(fields: [localeCode], references: [code], onDelete: Restrict)
+  @@unique([modelId, localeCode])
+  @@index([localeCode, reviewStatus, publishedAt])
+  @@schema("public")
+}
+
+model ModelAttributeValue {
+  id              String @id @default(cuid())
+  modelId         String
+  attributeDefinitionId String
+  value           Json
+  source           AttributeValueSource @default(MODEL_MEASURED)
+  verifiedStatus  VerificationStatus @default(UNVERIFIED)
+  verifiedById    String?
+  verifiedAt      DateTime?
+  sourceNote      String? @db.Text
+  sourceReference String? @db.VarChar(500)
+  model           ProductModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  attribute       AttributeDefinition @relation(fields: [attributeDefinitionId], references: [id], onDelete: Restrict)
+  @@unique([modelId, attributeDefinitionId])
+  @@index([attributeDefinitionId, verifiedStatus])
+  @@schema("public")
+}
+
+model Category {
+  id          String @id @default(cuid())
+  parentId    String?
+  code        String @unique @db.VarChar(100)
+  slug        String @unique @db.VarChar(180)
+  level       Int
+  status      ActiveStatus @default(ACTIVE)
+  sortOrder   Int @default(0)
+  parent      Category? @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Category[] @relation("CategoryTree")
+  locales     CategoryLocale[]
+  models      ProductModel[]
+  @@index([parentId, sortOrder])
+  @@index([level, status])
+  @@schema("public")
+}
+
+model CategoryLocale {
+  id            String @id @default(cuid())
+  categoryId    String
+  localeCode    String @db.VarChar(8)
+  name          String @db.VarChar(180)
+  intro         String? @db.Text
+  seoTitle      String? @db.VarChar(180)
+  seoDescription String? @db.VarChar(320)
+  reviewStatus  ReviewStatus @default(NOT_STARTED)
+  category      Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  locale        Locale @relation(fields: [localeCode], references: [code], onDelete: Restrict)
+  @@unique([categoryId, localeCode])
+  @@schema("public")
+}
+
+model ProductFile {
+  id            String @id @default(cuid())
+  modelId       String
+  fileType      FileType
+  title         String @db.VarChar(180)
+  filename      String @unique @db.VarChar(255)
+  localeCode    String? @db.VarChar(8)
+  versionLabel  String @db.VarChar(40)
+  storageKey    String @unique @db.VarChar(500)
+  mimeType      String @db.VarChar(120)
+  sizeBytes     BigInt
+  checksumSha256 String? @db.VarChar(64)
+  access        FileAccess @default(PUBLIC)
+  status        FileStatus @default(ACTIVE)
+  gateEmail     Boolean @default(false)
+  uploadedById  String?
+  uploadedAt    DateTime @default(now())
+  replacedById  String?
+  model         ProductModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  locale        Locale? @relation(fields: [localeCode], references: [code], onDelete: Restrict)
+  @@index([modelId, fileType, status])
+  @@schema("public")
+}
+
+model ProductMedia {
+  id          String @id @default(cuid())
+  modelId     String
+  role        String @db.VarChar(30)
+  storageKey  String @db.VarChar(500)
+  altText     Json @default("{}")
+  sortOrder   Int @default(0)
+  model       ProductModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  @@index([modelId, role, sortOrder])
+  @@schema("public")
+}
+
+model ProductRelation {
+  id          String @id @default(cuid())
+  sourceModelId String
+  targetModelId String
+  relationType ProductRelationType
+  note        Json?
+  compatibility CompatibilityStatus?
+  verifiedById String?
+  verifiedAt  DateTime?
+  source      ProductModel @relation("RelationSource", fields: [sourceModelId], references: [id], onDelete: Cascade)
+  target      ProductModel @relation("RelationTarget", fields: [targetModelId], references: [id], onDelete: Restrict)
+  @@unique([sourceModelId, targetModelId, relationType])
+  @@index([targetModelId, relationType])
+  @@schema("public")
+}
+
+model ProductModelVersion {
+  id          String @id @default(cuid())
+  modelId     String
+  version     Int
+  snapshot    Json
+  changeNote  String? @db.Text
+  createdById String?
+  createdAt   DateTime @default(now())
+  model       ProductModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  @@unique([modelId, version])
+  @@index([createdAt])
+  @@schema("public")
+}
+
+model Supplier {
+  id             String @id @default(cuid())
+  supplierCode   String @unique @db.VarChar(80)
+  legalName      String @db.VarChar(200)
+  displayName    String @db.VarChar(180)
+  countryCode    String @db.VarChar(2)
+  province       String? @db.VarChar(100)
+  address        String? @db.Text
+  qualityStatus  SupplierQualityStatus @default(PENDING)
+  status         SupplierStatus @default(ACTIVE)
+  riskLevel      String? @db.VarChar(30)
+  internalNotes  String? @db.Text
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  contacts       SupplierContact[]
+  products       SupplierProduct[]
+  documents      SupplierDocument[]
+  performance    SupplierPerformance[]
+  @@index([status, qualityStatus])
+  @@index([countryCode])
+  @@schema("internal")
+}
+
+model SupplierContact {
+  id             String @id @default(cuid())
+  supplierId     String
+  name           String @db.VarChar(120)
+  role           String? @db.VarChar(100)
+  email          String? @db.VarChar(180)
+  phone          String? @db.VarChar(80)
+  whatsapp       String? @db.VarChar(80)
+  preferredChannel String? @db.VarChar(40)
+  isPrimary      Boolean @default(false)
+  supplier       Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  @@index([supplierId, isPrimary])
+  @@schema("internal")
+}
+
+model SupplierProduct {
+  id               String @id @default(cuid())
+  supplierId       String
+  productTypeId    String
+  seriesId         String?
+  modelId          String?
+  supplierModelCode String? @db.VarChar(120)
+  capability       SupplierCapability @default(STANDARD_SUPPLY)
+  oemSupported     Boolean @default(false)
+  moq              Decimal? @db.Decimal(18, 4)
+  leadTimeDays     Int?
+  qualityGrade     String? @db.VarChar(80)
+  isPrimary        Boolean @default(false)
+  status           ActiveStatus @default(ACTIVE)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  supplier         Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  productType      ProductType @relation(fields: [productTypeId], references: [id], onDelete: Restrict)
+  series           ProductSeries? @relation(fields: [seriesId], references: [id], onDelete: Restrict)
+  model            ProductModel? @relation(fields: [modelId], references: [id], onDelete: Restrict)
+  costs            SupplierCost[]
+  @@index([supplierId, status])
+  @@index([productTypeId, seriesId, modelId])
+  @@schema("internal")
+}
+
+model SupplierCost {
+  id                String @id @default(cuid())
+  supplierProductId String
+  currency          String @db.VarChar(3)
+  unitCost          Decimal @db.Decimal(18, 4)
+  priceUnit         String @db.VarChar(40)
+  minQuantity       Decimal @default(1) @db.Decimal(18, 4)
+  maxQuantity       Decimal? @db.Decimal(18, 4)
+  taxMode           CostTaxMode @default(UNKNOWN)
+  costBasis         CostBasis @default(OTHER)
+  toolingCost       Decimal? @db.Decimal(18, 4)
+  packagingCost     Decimal? @db.Decimal(18, 4)
+  domesticFreight   Decimal? @db.Decimal(18, 4)
+  exportHandling    Decimal? @db.Decimal(18, 4)
+  effectiveFrom     DateTime
+  effectiveTo       DateTime?
+  approvalStatus    CostApprovalStatus @default(DRAFT)
+  createdById       String
+  approvedById      String?
+  approvedAt        DateTime?
+  internalNote      String? @db.Text
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  supplierProduct   SupplierProduct @relation(fields: [supplierProductId], references: [id], onDelete: Restrict)
+  @@index([supplierProductId, approvalStatus, effectiveFrom])
+  @@index([currency, effectiveFrom, effectiveTo])
+  @@schema("internal")
+}
+
+model SupplierDocument {
+  id                String @id @default(cuid())
+  supplierId        String
+  documentType      String @db.VarChar(80)
+  storageKey        String @unique @db.VarChar(500)
+  validFrom         DateTime?
+  validTo           DateTime?
+  verificationStatus VerificationStatus @default(PENDING)
+  verifiedById      String?
+  verifiedAt        DateTime?
+  supplier          Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  @@index([supplierId, verificationStatus])
+  @@schema("internal")
+}
+
+model SupplierPerformance {
+  id             String @id @default(cuid())
+  supplierId     String
+  periodStart    DateTime
+  periodEnd      DateTime
+  onTimeRate     Decimal? @db.Decimal(5, 2)
+  qualityRate    Decimal? @db.Decimal(5, 2)
+  responseHours  Decimal? @db.Decimal(8, 2)
+  claimsCount    Int @default(0)
+  reviewNotes    String? @db.Text
+  supplier       Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  @@unique([supplierId, periodStart, periodEnd])
+  @@schema("internal")
+}
+
+model Customer {
+  id            String @id @default(cuid())
+  companyName   String @db.VarChar(200)
+  countryCode   String? @db.VarChar(2)
+  website       String? @db.VarChar(255)
+  status        CustomerStatus @default(LEAD)
+  source        String? @db.VarChar(100)
+  assignedToId  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  contacts      Contact[]
+  inquiries     Inquiry[]
+  quotes        SalesQuote[]
+  @@index([companyName])
+  @@index([countryCode, status])
+  @@index([assignedToId, status])
+  @@schema("internal")
+}
+
+model Contact {
+  id            String @id @default(cuid())
+  customerId    String
+  name          String @db.VarChar(120)
+  jobTitle      String? @db.VarChar(120)
+  email         String? @db.VarChar(180)
+  phone         String? @db.VarChar(80)
+  whatsapp      String? @db.VarChar(80)
+  isPrimary     Boolean @default(false)
+  customer      Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  inquiries     Inquiry[]
+  @@index([customerId, isPrimary])
+  @@index([email])
+  @@schema("internal")
+}
+
+model Inquiry {
+  id              String @id @default(cuid())
+  inquiryNo       String @unique @db.VarChar(40)
+  customerId      String?
+  contactId       String?
+  companySnapshot String @db.VarChar(200)
+  countryCode     String? @db.VarChar(2)
+  contactNameSnapshot String @db.VarChar(120)
+  emailSnapshot   String @db.VarChar(180)
+  whatsappSnapshot String? @db.VarChar(80)
+  message         String? @db.Text
+  quantity        Decimal? @db.Decimal(18, 4)
+  application     String? @db.Text
+  operatingPressure String? @db.VarChar(120)
+  status          InquiryStatus @default(NEW)
+  assignedToId    String?
+  sourcePath      String? @db.VarChar(500)
+  utm             Json @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  customer        Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  contact         Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  requestedModels InquiryRequestedModel[]
+  attachments     InquiryAttachment[]
+  snapshots       InquiryParameterSnapshot[]
+  events          InquiryEvent[]
+  quotes          SalesQuote[]
+  @@index([status, createdAt])
+  @@index([assignedToId, status, createdAt])
+  @@index([emailSnapshot])
+  @@schema("internal")
+}
+
+model InquiryRequestedModel {
+  id        String @id @default(cuid())
+  inquiryId String
+  modelId   String?
+  modelCodeSnapshot String @db.VarChar(120)
+  quantity  Decimal? @db.Decimal(18, 4)
+  notes     String? @db.Text
+  inquiry   Inquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  model     ProductModel? @relation(fields: [modelId], references: [id], onDelete: SetNull)
+  @@index([inquiryId])
+  @@index([modelId])
+  @@schema("internal")
+}
+
+model InquiryAttachment {
+  id            String @id @default(cuid())
+  inquiryId     String
+  originalName  String @db.VarChar(255)
+  storageKey    String @unique @db.VarChar(500)
+  mimeType      String @db.VarChar(120)
+  sizeBytes     BigInt
+  scanStatus    String @default("PENDING") @db.VarChar(30)
+  uploadedAt    DateTime @default(now())
+  inquiry       Inquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  @@index([inquiryId, scanStatus])
+  @@schema("internal")
+}
+
+model InquiryParameterSnapshot {
+  id            String @id @default(cuid())
+  inquiryId     String
+  modelId       String?
+  modelCode     String? @db.VarChar(120)
+  modelVersion  Int?
+  productTypeCode String? @db.VarChar(80)
+  attributes    Json
+  capturedAt    DateTime @default(now())
+  inquiry       Inquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  model         ProductModel? @relation(fields: [modelId], references: [id], onDelete: SetNull)
+  @@index([inquiryId])
+  @@schema("internal")
+}
+
+model InquiryEvent {
+  id          String @id @default(cuid())
+  inquiryId   String
+  eventType   InquiryEventType
+  path        String? @db.VarChar(500)
+  metadata    Json @default("{}")
+  occurredAt  DateTime @default(now())
+  inquiry     Inquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  @@index([inquiryId, occurredAt])
+  @@schema("internal")
+}
+
+model SalesQuote {
+  id              String @id @default(cuid())
+  quoteNo         String @unique @db.VarChar(40)
+  inquiryId       String
+  customerId      String
+  version         Int @default(1)
+  currency        String @db.VarChar(3)
+  status          QuoteStatus @default(DRAFT)
+  incoterm        String? @db.VarChar(20)
+  destination     String? @db.VarChar(180)
+  paymentTerms    String? @db.Text
+  validityDays    Int?
+  validUntil      DateTime?
+  customerDocumentKey String? @db.VarChar(500)
+  createdById     String
+  approvedById    String?
+  sentAt          DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  inquiry         Inquiry @relation(fields: [inquiryId], references: [id], onDelete: Restrict)
+  customer        Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  lines           QuoteLine[]
+  approvals       QuoteApproval[]
+  costSnapshot    QuoteCostSnapshot?
+  @@unique([inquiryId, version])
+  @@index([customerId, status, createdAt])
+  @@schema("internal")
+}
+
+model QuoteLine {
+  id              String @id @default(cuid())
+  quoteId         String
+  modelId         String?
+  modelCodeSnapshot String? @db.VarChar(120)
+  description     String @db.Text
+  quantity        Decimal @db.Decimal(18, 4)
+  unitPrice       Decimal @db.Decimal(18, 4)
+  lineTotal       Decimal @db.Decimal(18, 4)
+  leadTime        String? @db.VarChar(120)
+  sortOrder       Int @default(0)
+  quote           SalesQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  model           ProductModel? @relation(fields: [modelId], references: [id], onDelete: SetNull)
+  @@index([quoteId, sortOrder])
+  @@schema("internal")
+}
+
+model QuoteCostSnapshot {
+  id              String @id @default(cuid())
+  quoteId         String @unique
+  currency        String @db.VarChar(3)
+  costBreakdown   Json
+  totalCost       Decimal @db.Decimal(18, 4)
+  grossMarginAmount Decimal? @db.Decimal(18, 4)
+  grossMarginRate Decimal? @db.Decimal(7, 4)
+  createdById     String
+  createdAt       DateTime @default(now())
+  quote           SalesQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  @@schema("internal")
+}
+
+model QuoteApproval {
+  id          String @id @default(cuid())
+  quoteId     String
+  approverId  String
+  decision    ApprovalDecision @default(PENDING)
+  comment     String? @db.Text
+  decidedAt   DateTime?
+  createdAt   DateTime @default(now())
+  quote       SalesQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  @@index([approverId, decision])
+  @@schema("internal")
+}
+
+model User {
+  id            String @id @default(cuid())
+  email         String @unique @db.VarChar(180)
+  name          String @db.VarChar(120)
+  passwordHash  String?
+  status        UserStatus @default(INVITED)
+  lastLoginAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  roles         UserRole[]
+  auditLogs     AuditLog[]
+  @@index([status])
+  @@schema("internal")
+}
+
+model Role {
+  id          String @id @default(cuid())
+  code        String @unique @db.VarChar(80)
+  name        String @db.VarChar(120)
+  description String? @db.Text
+  isSystem    Boolean @default(false)
+  users       UserRole[]
+  permissions RolePermission[]
+  @@schema("internal")
+}
+
+model Permission {
+  id          String @id @default(cuid())
+  code        String @unique @db.VarChar(120)
+  resource    String @db.VarChar(80)
+  action      String @db.VarChar(40)
+  fieldScope  String? @db.VarChar(120)
+  description String? @db.Text
+  roles       RolePermission[]
+  @@index([resource, action])
+  @@schema("internal")
+}
+
+model UserRole {
+  userId String
+  roleId String
+  assignedAt DateTime @default(now())
+  assignedById String?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@schema("internal")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  grantedAt    DateTime @default(now())
+  role         Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@schema("internal")
+}
+
+model AuditLog {
+  id          String @id @default(cuid())
+  actorId     String?
+  action      AuditAction
+  resource    String @db.VarChar(100)
+  resourceId  String? @db.VarChar(120)
+  requestId   String? @db.VarChar(120)
+  ipAddress   String? @db.VarChar(64)
+  userAgent   String? @db.VarChar(500)
+  beforeData Json?
+  afterData  Json?
+  metadata   Json @default("{}")
+  occurredAt DateTime @default(now())
+  actor      User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  @@index([actorId, occurredAt])
+  @@index([resource, resourceId, occurredAt])
+  @@index([action, occurredAt])
+  @@schema("internal")
+}
+
+model ContentPage {
+  id          String @id @default(cuid())
+  pageType    String @db.VarChar(40)
+  slug        String @unique @db.VarChar(180)
+  status      RecordStatus @default(DRAFT)
+  authorId    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  locales     ContentPageLocale[]
+  @@schema("public")
+}
+
+model ContentPageLocale {
+  id             String @id @default(cuid())
+  pageId         String
+  localeCode     String @db.VarChar(8)
+  title          String @db.VarChar(200)
+  body            String @db.Text
+  seoTitle       String? @db.VarChar(180)
+  seoDescription String? @db.VarChar(320)
+  canonical      String? @db.VarChar(500)
+  reviewStatus   ReviewStatus @default(NOT_STARTED)
+  reviewedById   String?
+  reviewedAt     DateTime?
+  publishedAt    DateTime?
+  page           ContentPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  locale         Locale @relation(fields: [localeCode], references: [code], onDelete: Restrict)
+  @@unique([pageId, localeCode])
+  @@index([localeCode, reviewStatus, publishedAt])
+  @@schema("public")
+}
+
+model Redirect {
+  id          String @id @default(cuid())
+  sourcePath  String @unique @db.VarChar(500)
+  targetPath  String @db.VarChar(500)
+  httpStatus  Int @default(301)
+  status      RedirectStatus @default(ACTIVE)
+  createdById String?
+  createdAt   DateTime @default(now())
+  @@index([status])
+  @@schema("public")
+}

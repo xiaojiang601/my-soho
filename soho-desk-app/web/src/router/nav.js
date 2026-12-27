@@ -8,7 +8,8 @@
 import { reactive } from 'vue';
 
 /** 允许的路由名（与 routes.js 的 key 一致） */
-export const ROUTE_NAMES = ['dash', 'todos', 'crm', 'pi', 'quote', 'inbox', 'settings'];
+import { siteEnabled, sitePages } from './site.js';
+export const ROUTE_NAMES = ['dash', 'todos', 'crm', 'pi', 'quote', 'inbox', ...(siteEnabled ? sitePages.map(p=>p.name) : []), 'settings'];
 
 export const route = reactive({
   name: 'dash',

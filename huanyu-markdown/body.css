@@ -1,0 +1,19 @@
+.huanyu-body{font:16px/1.8 Arial,"PingFang SC",sans-serif;color:#314760;overflow-wrap:anywhere;min-width:0;text-align:left}
+.huanyu-body :is(h2,h3,h4,h5,h6){color:#08264c;letter-spacing:normal;font-weight:700;line-height:1.35;margin:1.4em 0 .55em}
+.huanyu-body h2{font-size:23px}
+.huanyu-body h3{font-size:19px}
+.huanyu-body :is(p,ul,ol,pre,blockquote,.md-scroll){margin:0 0 1em;color:inherit;line-height:inherit}
+.huanyu-body ul{list-style:disc;padding-left:1.5em}
+.huanyu-body ol{list-style:decimal;padding-left:1.5em}
+.huanyu-body li{margin:.25em 0}
+.huanyu-body blockquote{background:#f3f7fc;border-left:3px solid #1459a5;padding:12px 18px}
+.huanyu-body blockquote p:last-child{margin-bottom:0}
+.huanyu-body a{color:#1459a5;text-decoration:underline;text-underline-offset:3px}
+.huanyu-body img{display:block;max-width:100%;height:auto;margin:18px auto}
+.huanyu-body pre,.huanyu-body .md-scroll{max-width:100%;overflow:auto}
+.huanyu-body pre{padding:14px;background:#f3f7fc}
+.huanyu-body table{border-collapse:collapse;table-layout:auto;width:100%;margin:0;font-size:14px}
+.huanyu-body :is(th,td){border:1px solid #dce3eb;padding:8px 12px;min-width:6em;white-space:normal}
+.huanyu-body th{background:#f3f7fc;color:#08264c;font-weight:600}
+.huanyu-body hr{border:0;border-top:1px solid #dce3eb;margin:24px 0}
+.huanyu-body>:first-child{margin-top:0}

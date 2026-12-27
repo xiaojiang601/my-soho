@@ -1,0 +1,1 @@
+{"name":"huanyu-markdown","version":"1.0.0","type":"module","main":"index.js","types":"index.d.ts","dependencies":{"markdown-it":"^15.2.2"}}

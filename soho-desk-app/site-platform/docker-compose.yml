@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: hgp
+      POSTGRES_DB: hgp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run node init.mjs}
+    volumes: [data:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U hgp"]
+      interval: 4s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes: [queue:/data]
+    ports: ["127.0.0.1:6379:6379"]
+  api:
+    build:
+      context: .
+      args:
+        VITE_API: ${VITE_API}
+    image: hydraulic-local
+    env_file: .env
+    environment: &connections
+      DATABASE_URL: postgresql://hgp:${POSTGRES_PASSWORD}@postgres:5432/hgp
+      REDIS_URL: redis://redis:6379
+    command: sh -c "node_modules/.bin/prisma migrate deploy --schema apps/api/prisma/schema.prisma && node apps/api/dist/main.js"
+    ports: ["127.0.0.1:4000:4000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_started}
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:4000/api/v1/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      retries: 20
+  worker:
+    image: hydraulic-local
+    pull_policy: never
+    env_file: .env
+    environment: *connections
+    command: node apps/worker/dist/main.js
+    depends_on:
+      api: {condition: service_healthy}
+  website:
+    image: hydraulic-local
+    pull_policy: never
+    command: node apps/website/.output/server/index.mjs
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      NUXT_INTERNAL_API: http://api:4000/api/v1
+      NUXT_PUBLIC_API: ${NUXT_PUBLIC_API}
+      NUXT_PUBLIC_SITE: ${NUXT_PUBLIC_SITE}
+      NUXT_PUBLIC_VERIFICATION: ${NUXT_PUBLIC_VERIFICATION:-}
+      NUXT_PUBLIC_WHATSAPP: ${NUXT_PUBLIC_WHATSAPP:-}
+    depends_on:
+      api: {condition: service_healthy}
+  admin:
+    build:
+      context: .
+      target: admin
+      args:
+        VITE_API: ${VITE_API}
+    ports: ["127.0.0.1:5173:80"]
+volumes:
+  data:
+  queue:

@@ -1,0 +1,2246 @@
+openapi: 3.1.0
+info:
+  title: HUANYU GLOBAL Hydraulic Platform API
+  version: 1.0.0-m0.2
+  description: >-
+    M0.2 API contract draft based on requirements v2.1.1 and M0.1 data model.
+    Design artifact only; implementation and environment integration are not yet verified.
+servers:
+  - url: https://{apiHost}/api/v1
+    description: Environment-specific API host
+    variables:
+      apiHost:
+        default: api.example.com
+        description: Replace with configured API host; do not hardcode in application source.
+tags:
+  - name: Public Catalog
+  - name: Public Inquiry
+  - name: Admin Auth
+  - name: Product Types & Attributes
+  - name: Product Series
+  - name: Product Models
+  - name: Suppliers & Costs
+  - name: CRM & Inquiries
+  - name: Quotes
+  - name: Localization & Content
+  - name: SEO
+  - name: Users & Permissions
+  - name: Audit & Exports
+  - name: AI Configuration
+security: []
+paths:
+  /public/locales:
+    get:
+      tags: [Public Catalog]
+      operationId: listPublicLocales
+      summary: List enabled public locales
+      responses:
+        '200':
+          description: Enabled locales
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocaleListResponse'
+  /public/product-types:
+    get:
+      tags: [Public Catalog]
+      operationId: listPublicProductTypes
+      summary: List public product type navigation entries
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: Public product types
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductTypeListResponse'
+  /public/categories:
+    get:
+      tags: [Public Catalog]
+      operationId: listPublicCategories
+      summary: List public category tree
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: Category tree
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryListResponse'
+  /public/categories/{slug}:
+    get:
+      tags: [Public Catalog]
+      operationId: getPublicCategory
+      summary: Get public category page
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: Category page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /public/products:
+    get:
+      tags: [Public Catalog]
+      operationId: listPublicProducts
+      summary: Search and filter published product models
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: category
+          in: query
+          schema: { type: string, maxLength: 180 }
+        - name: productType
+          in: query
+          schema: { type: string, maxLength: 80 }
+        - name: series
+          in: query
+          schema: { type: string, maxLength: 80 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [relevance, modelCode, publishedAt] }
+      responses:
+        '200':
+          description: Published products only
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /public/products/{slug}:
+    get:
+      tags: [Public Catalog]
+      operationId: getPublicProduct
+      summary: Get published product model detail
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: Public DTO; no supplier or cost fields
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /public/products/{slug}/relations:
+    get:
+      tags: [Public Catalog]
+      operationId: listPublicProductRelations
+      summary: List technically verified related or replacement models
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: Verified public relations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelationListResponse'
+  /public/products/{slug}/files:
+    get:
+      tags: [Public Catalog]
+      operationId: listPublicProductFiles
+      summary: List public downloadable product files
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: Public active files only
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductFileListResponse'
+  /public/inquiries:
+    post:
+      tags: [Public Inquiry]
+      operationId: createPublicInquiry
+      summary: Submit a public product inquiry
+      description: Public endpoint; rate-limited, idempotent, attachment scan is asynchronous.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicInquiryCreate'
+      responses:
+        '201':
+          description: Inquiry accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InquiryReceiptResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /public/content:
+    get:
+      tags: [Public Catalog]
+      operationId: listPublicContent
+      summary: List published content pages
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Published and reviewed content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentListResponse'
+  /public/content/{slug}:
+    get:
+      tags: [Public Catalog]
+      operationId: getPublicContent
+      summary: Get published content detail
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: Published content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/auth/login:
+    post:
+      tags: [Admin Auth]
+      operationId: adminLogin
+      summary: Authenticate an admin user
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 180 }
+                password: { type: string, minLength: 1, maxLength: 256, writeOnly: true }
+      responses:
+        '200':
+          description: Authenticated session; token transport finalized in M0.3 security design
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /admin/auth/refresh:
+    post:
+      tags: [Admin Auth]
+      operationId: refreshAdminSession
+      summary: Rotate refresh token and issue new access token
+      security: [{ refreshCookie: [] }]
+      responses:
+        '200':
+          description: Session refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /admin/auth/logout:
+    post:
+      tags: [Admin Auth]
+      operationId: logoutAdmin
+      summary: Revoke current refresh session
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Session revoked }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /admin/product-types:
+    get:
+      tags: [Product Types & Attributes]
+      operationId: adminListProductTypes
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-type:read]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Product types
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductTypeListResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Product Types & Attributes]
+      operationId: adminCreateProductType
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-type:create]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductTypeWrite' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/ProductTypeResponse' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/product-types/{id}:
+    get:
+      tags: [Product Types & Attributes]
+      operationId: adminGetProductType
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-type:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Product type, content: { application/json: { schema: { $ref: '#/components/schemas/ProductTypeResponse' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Product Types & Attributes]
+      operationId: adminUpdateProductType
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-type:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IfMatch' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductTypePatch' }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/ProductTypeResponse' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/product-types/{id}/attributes:
+    get:
+      tags: [Product Types & Attributes]
+      operationId: adminListTypeAttributes
+      security: [{ bearerAuth: [] }]
+      x-permissions: [attribute:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Attribute definitions, content: { application/json: { schema: { $ref: '#/components/schemas/AttributeListResponse' } } } }
+    post:
+      tags: [Product Types & Attributes]
+      operationId: adminCreateTypeAttribute
+      security: [{ bearerAuth: [] }]
+      x-permissions: [attribute:create]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttributeWrite' }
+      responses:
+        '201': { description: Attribute created, content: { application/json: { schema: { $ref: '#/components/schemas/AttributeResponse' } } } }
+  /admin/attributes/{id}:
+    patch:
+      tags: [Product Types & Attributes]
+      operationId: adminUpdateAttribute
+      security: [{ bearerAuth: [] }]
+      x-permissions: [attribute:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttributePatch' }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/AttributeResponse' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Product Types & Attributes]
+      operationId: adminArchiveAttribute
+      security: [{ bearerAuth: [] }]
+      x-permissions: [attribute:archive]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Archived; hard delete is prohibited when referenced }
+  /admin/product-series:
+    get:
+      tags: [Product Series]
+      operationId: adminListProductSeries
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-series:read]
+      parameters: [{ $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Product series, content: { application/json: { schema: { $ref: '#/components/schemas/SeriesListResponse' } } } }
+    post:
+      tags: [Product Series]
+      operationId: adminCreateProductSeries
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-series:create]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SeriesWrite' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/SeriesResponse' } } } }
+  /admin/product-series/{id}:
+    get:
+      tags: [Product Series]
+      operationId: adminGetProductSeries
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-series:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Series detail, content: { application/json: { schema: { $ref: '#/components/schemas/SeriesResponse' } } } }
+    patch:
+      tags: [Product Series]
+      operationId: adminUpdateProductSeries
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-series:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IfMatch' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SeriesPatch' }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/SeriesResponse' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/product-series/{id}/defaults:
+    put:
+      tags: [Product Series]
+      operationId: adminReplaceSeriesDefaults
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-series-default:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IfMatch' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttributeValuesWrite' }
+      responses:
+        '200': { description: Defaults updated, content: { application/json: { schema: { $ref: '#/components/schemas/SeriesResponse' } } } }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+  /admin/product-models:
+    get:
+      tags: [Product Models]
+      operationId: adminListProductModels
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-model:read]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: status, in: query, schema: { type: string, enum: [DRAFT, PENDING, PUBLISHED, ARCHIVED] } }
+        - { name: productTypeId, in: query, schema: { type: string } }
+        - { name: seriesId, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Admin model list, content: { application/json: { schema: { $ref: '#/components/schemas/AdminProductListResponse' } } } }
+    post:
+      tags: [Product Models]
+      operationId: adminCreateProductModel
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-model:create]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductModelWrite' }
+      responses:
+        '201': { description: Created draft, content: { application/json: { schema: { $ref: '#/components/schemas/AdminProductResponse' } } } }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+  /admin/product-models/{id}:
+    get:
+      tags: [Product Models]
+      operationId: adminGetProductModel
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-model:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Admin model detail; excludes supplier costs, which use separate endpoints, content: { application/json: { schema: { $ref: '#/components/schemas/AdminProductResponse' } } } }
+    patch:
+      tags: [Product Models]
+      operationId: adminUpdateProductModel
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-model:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IfMatch' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductModelPatch' }
+      responses:
+        '200': { description: Updated draft, content: { application/json: { schema: { $ref: '#/components/schemas/AdminProductResponse' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/product-models/{id}/attributes:
+    put:
+      tags: [Product Models]
+      operationId: adminUpdateModelAttributes
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-model:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IfMatch' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttributeValuesWrite' }
+      responses:
+        '200': { description: Attributes saved, content: { application/json: { schema: { $ref: '#/components/schemas/AdminProductResponse' } } } }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+  /admin/product-models/{id}/validate:
+    post:
+      tags: [Product Models]
+      operationId: validateProductModelForPublish
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-model:validate]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: Validation report; does not publish
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublishValidationResponse' }
+  /admin/product-models/{id}/publish:
+    post:
+      tags: [Product Models]
+      operationId: publishProductModel
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-model:publish]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IdempotencyKey' }, { $ref: '#/components/parameters/IfMatch' }]
+      responses:
+        '200': { description: Published with immutable snapshot, content: { application/json: { schema: { $ref: '#/components/schemas/AdminProductResponse' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/PublishGateFailed' }
+  /admin/product-models/{id}/versions:
+    get:
+      tags: [Product Models]
+      operationId: listProductModelVersions
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-model:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Immutable version history, content: { application/json: { schema: { $ref: '#/components/schemas/VersionListResponse' } } } }
+  /admin/product-models/{id}/rollback:
+    post:
+      tags: [Product Models]
+      operationId: rollbackProductModel
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-model:rollback]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [targetVersion, reason]
+              properties:
+                targetVersion: { type: integer, minimum: 1 }
+                reason: { type: string, minLength: 5, maxLength: 1000 }
+      responses:
+        '201': { description: New version created from historical snapshot, content: { application/json: { schema: { $ref: '#/components/schemas/AdminProductResponse' } } } }
+  /admin/product-models/{id}/archive:
+    post:
+      tags: [Product Models]
+      operationId: archiveProductModel
+      security: [{ bearerAuth: [] }]
+      x-permissions: [product-model:archive]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Model archived after dependency checks }
+  /admin/suppliers:
+    get:
+      tags: [Suppliers & Costs]
+      operationId: listSuppliers
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier:read]
+      parameters: [{ $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Supplier list, internal access only, content: { application/json: { schema: { $ref: '#/components/schemas/SupplierListResponse' } } } }
+    post:
+      tags: [Suppliers & Costs]
+      operationId: createSupplier
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier:create]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupplierWrite' }
+      responses:
+        '201': { description: Supplier created, content: { application/json: { schema: { $ref: '#/components/schemas/SupplierResponse' } } } }
+  /admin/suppliers/{id}:
+    get:
+      tags: [Suppliers & Costs]
+      operationId: getSupplier
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Supplier detail, content: { application/json: { schema: { $ref: '#/components/schemas/SupplierResponse' } } } }
+    patch:
+      tags: [Suppliers & Costs]
+      operationId: updateSupplier
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IfMatch' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupplierPatch' }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/SupplierResponse' } } } }
+  /admin/supplier-products:
+    get:
+      tags: [Suppliers & Costs]
+      operationId: listSupplierProducts
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier-product:read]
+      parameters: [{ $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Supplier product mappings, content: { application/json: { schema: { $ref: '#/components/schemas/SupplierProductListResponse' } } } }
+    post:
+      tags: [Suppliers & Costs]
+      operationId: createSupplierProduct
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier-product:create]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupplierProductWrite' }
+      responses:
+        '201': { description: Mapping created, content: { application/json: { schema: { $ref: '#/components/schemas/SupplierProductResponse' } } } }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+  /admin/supplier-products/{id}/costs:
+    get:
+      tags: [Suppliers & Costs]
+      operationId: listSupplierCosts
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier-cost:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Cost history; protected internal DTO, content: { application/json: { schema: { $ref: '#/components/schemas/SupplierCostListResponse' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Suppliers & Costs]
+      operationId: createSupplierCost
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier-cost:create]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupplierCostWrite' }
+      responses:
+        '201': { description: Cost created as draft, content: { application/json: { schema: { $ref: '#/components/schemas/SupplierCostResponse' } } } }
+  /admin/supplier-costs/{id}/submit:
+    post:
+      tags: [Suppliers & Costs]
+      operationId: submitSupplierCost
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier-cost:submit]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Submitted for approval }
+  /admin/supplier-costs/{id}/approve:
+    post:
+      tags: [Suppliers & Costs]
+      operationId: approveSupplierCost
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier-cost:approve]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                comment: { type: string, maxLength: 1000 }
+      responses:
+        '200': { description: Cost approved; creator cannot approve own cost }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+  /admin/supplier-costs/{id}/reject:
+    post:
+      tags: [Suppliers & Costs]
+      operationId: rejectSupplierCost
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier-cost:approve]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 1000 }
+      responses:
+        '200': { description: Cost rejected }
+  /admin/customers:
+    get:
+      tags: [CRM & Inquiries]
+      operationId: listCustomers
+      security: [{ bearerAuth: [] }]
+      x-permissions: [customer:read]
+      parameters: [{ $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Customers filtered by data scope, content: { application/json: { schema: { $ref: '#/components/schemas/CustomerListResponse' } } } }
+    post:
+      tags: [CRM & Inquiries]
+      operationId: createCustomer
+      security: [{ bearerAuth: [] }]
+      x-permissions: [customer:create]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerWrite' }
+      responses:
+        '201': { description: Customer created, content: { application/json: { schema: { $ref: '#/components/schemas/CustomerResponse' } } } }
+  /admin/customers/{id}:
+    get:
+      tags: [CRM & Inquiries]
+      operationId: getCustomer
+      security: [{ bearerAuth: [] }]
+      x-permissions: [customer:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Customer detail, content: { application/json: { schema: { $ref: '#/components/schemas/CustomerResponse' } } } }
+    patch:
+      tags: [CRM & Inquiries]
+      operationId: updateCustomer
+      security: [{ bearerAuth: [] }]
+      x-permissions: [customer:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerPatch' }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/CustomerResponse' } } } }
+  /admin/inquiries:
+    get:
+      tags: [CRM & Inquiries]
+      operationId: listInquiries
+      security: [{ bearerAuth: [] }]
+      x-permissions: [inquiry:read]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - { name: status, in: query, schema: { type: string, enum: [NEW, ASSIGNED, REPLIED, TECHNICAL_REVIEW, QUOTED, WON, LOST, SPAM] } }
+      responses:
+        '200': { description: Inquiries within actor data scope, content: { application/json: { schema: { $ref: '#/components/schemas/InquiryListResponse' } } } }
+    post:
+      tags: [CRM & Inquiries]
+      operationId: createAdminInquiry
+      security: [{ bearerAuth: [] }]
+      x-permissions: [inquiry:create]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PublicInquiryCreate' }
+      responses:
+        '201': { description: Inquiry created, content: { application/json: { schema: { $ref: '#/components/schemas/InquiryReceiptResponse' } } } }
+  /admin/inquiries/{id}:
+    get:
+      tags: [CRM & Inquiries]
+      operationId: getInquiry
+      security: [{ bearerAuth: [] }]
+      x-permissions: [inquiry:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Inquiry detail, content: { application/json: { schema: { $ref: '#/components/schemas/InquiryResponse' } } } }
+    patch:
+      tags: [CRM & Inquiries]
+      operationId: updateInquiry
+      security: [{ bearerAuth: [] }]
+      x-permissions: [inquiry:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InquiryPatch' }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/InquiryResponse' } } } }
+  /admin/inquiries/{id}/assign:
+    post:
+      tags: [CRM & Inquiries]
+      operationId: assignInquiry
+      security: [{ bearerAuth: [] }]
+      x-permissions: [inquiry:assign]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [assigneeId]
+              properties:
+                assigneeId: { type: string }
+      responses:
+        '200': { description: Assigned }
+  /admin/inquiries/{id}/status:
+    post:
+      tags: [CRM & Inquiries]
+      operationId: transitionInquiryStatus
+      security: [{ bearerAuth: [] }]
+      x-permissions: [inquiry:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: { type: string, enum: [NEW, ASSIGNED, REPLIED, TECHNICAL_REVIEW, QUOTED, WON, LOST, SPAM] }
+                reason: { type: string, maxLength: 1000 }
+      responses:
+        '200': { description: Status transitioned }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+  /admin/inquiries/{id}/notes:
+    post:
+      tags: [CRM & Inquiries]
+      operationId: addInquiryNote
+      security: [{ bearerAuth: [] }]
+      x-permissions: [inquiry:note:create]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 5000 }
+      responses:
+        '201': { description: Internal note created }
+  /admin/inquiries/{id}/events:
+    get:
+      tags: [CRM & Inquiries]
+      operationId: listInquiryEvents
+      security: [{ bearerAuth: [] }]
+      x-permissions: [inquiry:event:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Inquiry event timeline }
+  /admin/quotes:
+    get:
+      tags: [Quotes]
+      operationId: listQuotes
+      security: [{ bearerAuth: [] }]
+      x-permissions: [quote:read]
+      parameters: [{ $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Quotes within actor data scope, content: { application/json: { schema: { $ref: '#/components/schemas/QuoteListResponse' } } } }
+    post:
+      tags: [Quotes]
+      operationId: createQuote
+      security: [{ bearerAuth: [] }]
+      x-permissions: [quote:create]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteWrite' }
+      responses:
+        '201': { description: Draft quote, content: { application/json: { schema: { $ref: '#/components/schemas/QuoteResponse' } } } }
+  /admin/quotes/{id}:
+    get:
+      tags: [Quotes]
+      operationId: getQuote
+      security: [{ bearerAuth: [] }]
+      x-permissions: [quote:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Customer quote projection; cost fields excluded, content: { application/json: { schema: { $ref: '#/components/schemas/QuoteResponse' } } } }
+    patch:
+      tags: [Quotes]
+      operationId: updateQuoteDraft
+      security: [{ bearerAuth: [] }]
+      x-permissions: [quote:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IfMatch' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuotePatch' }
+      responses:
+        '200': { description: Updated draft, content: { application/json: { schema: { $ref: '#/components/schemas/QuoteResponse' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/quotes/{id}/calculate:
+    post:
+      tags: [Quotes]
+      operationId: calculateQuote
+      security: [{ bearerAuth: [] }]
+      x-permissions: [quote:calculate]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Server-calculated customer totals; internal cost returned only if caller also has quote-cost:read }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+  /admin/quotes/{id}/submit-approval:
+    post:
+      tags: [Quotes]
+      operationId: submitQuoteForApproval
+      security: [{ bearerAuth: [] }]
+      x-permissions: [quote:submit]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Submitted for approval }
+  /admin/quotes/{id}/approve:
+    post:
+      tags: [Quotes]
+      operationId: approveQuote
+      security: [{ bearerAuth: [] }]
+      x-permissions: [quote:approve]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                comment: { type: string, maxLength: 1000 }
+      responses:
+        '200': { description: Quote approved }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+  /admin/quotes/{id}/reject:
+    post:
+      tags: [Quotes]
+      operationId: rejectQuote
+      security: [{ bearerAuth: [] }]
+      x-permissions: [quote:approve]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 1000 }
+      responses:
+        '200': { description: Quote rejected }
+  /admin/quotes/{id}/send:
+    post:
+      tags: [Quotes]
+      operationId: sendQuote
+      security: [{ bearerAuth: [] }]
+      x-permissions: [quote:send]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '202': { description: Send job accepted; customer PDF/email dispatched asynchronously }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+  /admin/quotes/{id}/versions:
+    post:
+      tags: [Quotes]
+      operationId: createQuoteVersion
+      security: [{ bearerAuth: [] }]
+      x-permissions: [quote:create-version]
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '201': { description: New draft quote version, content: { application/json: { schema: { $ref: '#/components/schemas/QuoteResponse' } } } }
+  /admin/quotes/{id}/customer-document:
+    get:
+      tags: [Quotes]
+      operationId: getCustomerQuoteDocument
+      security: [{ bearerAuth: [] }]
+      x-permissions: [quote:document:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Customer-safe quote PDF metadata and short-lived download URL }
+  /admin/quotes/{id}/internal-cost-summary:
+    get:
+      tags: [Quotes]
+      operationId: getQuoteInternalCostSummary
+      security: [{ bearerAuth: [] }]
+      x-permissions: [quote-cost:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Internal-only cost and margin DTO }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/locales:
+    get:
+      tags: [Localization & Content]
+      operationId: adminListLocales
+      security: [{ bearerAuth: [] }]
+      x-permissions: [locale:read]
+      responses:
+        '200': { description: Locale configuration, content: { application/json: { schema: { $ref: '#/components/schemas/LocaleListResponse' } } } }
+  /admin/locales/{code}:
+    patch:
+      tags: [Localization & Content]
+      operationId: updateLocale
+      security: [{ bearerAuth: [] }]
+      x-permissions: [locale:update]
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string, maxLength: 8 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                status: { type: string, enum: [PLANNED, ENABLED, PUBLISHED, DISABLED] }
+                stage: { type: string, enum: [LAUNCH, PHASE_2, PHASE_3, PLANNED] }
+      responses:
+        '200': { description: Locale updated }
+  /admin/translations:
+    get:
+      tags: [Localization & Content]
+      operationId: listTranslations
+      security: [{ bearerAuth: [] }]
+      x-permissions: [translation:read]
+      parameters: [{ $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Translation queue }
+  /admin/translations/{id}:
+    patch:
+      tags: [Localization & Content]
+      operationId: updateTranslation
+      security: [{ bearerAuth: [] }]
+      x-permissions: [translation:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                title: { type: string, maxLength: 200 }
+                body: { type: string, maxLength: 100000 }
+                seoTitle: { type: string, maxLength: 180 }
+                seoDescription: { type: string, maxLength: 320 }
+      responses:
+        '200': { description: Translation updated }
+  /admin/translations/{id}/submit-review:
+    post:
+      tags: [Localization & Content]
+      operationId: submitTranslationReview
+      security: [{ bearerAuth: [] }]
+      x-permissions: [translation:review]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Submitted for human review }
+  /admin/translations/{id}/approve:
+    post:
+      tags: [Localization & Content]
+      operationId: approveTranslation
+      security: [{ bearerAuth: [] }]
+      x-permissions: [translation:approve]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Translation approved }
+  /admin/translations/{id}/publish:
+    post:
+      tags: [Localization & Content]
+      operationId: publishTranslation
+      security: [{ bearerAuth: [] }]
+      x-permissions: [translation:publish]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Approved translation published }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+  /admin/content:
+    get:
+      tags: [Localization & Content]
+      operationId: adminListContent
+      security: [{ bearerAuth: [] }]
+      x-permissions: [content:read]
+      parameters: [{ $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Content management list }
+    post:
+      tags: [Localization & Content]
+      operationId: adminCreateContent
+      security: [{ bearerAuth: [] }]
+      x-permissions: [content:create]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContentWrite' }
+      responses:
+        '201': { description: Content draft created }
+  /admin/content/{id}:
+    patch:
+      tags: [Localization & Content]
+      operationId: adminUpdateContent
+      security: [{ bearerAuth: [] }]
+      x-permissions: [content:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContentPatch' }
+      responses:
+        '200': { description: Content updated }
+  /admin/content/{id}/publish:
+    post:
+      tags: [Localization & Content]
+      operationId: publishContent
+      security: [{ bearerAuth: [] }]
+      x-permissions: [content:publish]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Content published after review gate }
+  /admin/seo/redirects:
+    get:
+      tags: [SEO]
+      operationId: listRedirects
+      security: [{ bearerAuth: [] }]
+      x-permissions: [seo-redirect:read]
+      parameters: [{ $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Redirect list }
+    post:
+      tags: [SEO]
+      operationId: createRedirect
+      security: [{ bearerAuth: [] }]
+      x-permissions: [seo-redirect:create]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sourcePath, targetPath, httpStatus]
+              properties:
+                sourcePath: { type: string, maxLength: 500 }
+                targetPath: { type: string, maxLength: 500 }
+                httpStatus: { type: integer, enum: [301, 302, 307, 308] }
+      responses:
+        '201': { description: Redirect created after loop validation }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+  /admin/seo/health:
+    get:
+      tags: [SEO]
+      operationId: getSeoHealth
+      security: [{ bearerAuth: [] }]
+      x-permissions: [seo-health:read]
+      responses:
+        '200': { description: SEO crawl/index health summary }
+  /admin/seo/crawl-jobs:
+    post:
+      tags: [SEO]
+      operationId: createSeoCrawlJob
+      security: [{ bearerAuth: [] }]
+      x-permissions: [seo-crawl:create]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '202': { description: Crawl job queued }
+  /admin/users:
+    get:
+      tags: [Users & Permissions]
+      operationId: listAdminUsers
+      security: [{ bearerAuth: [] }]
+      x-permissions: [user:read]
+      parameters: [{ $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: User list }
+    post:
+      tags: [Users & Permissions]
+      operationId: createAdminUser
+      security: [{ bearerAuth: [] }]
+      x-permissions: [user:create]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, name]
+              properties:
+                email: { type: string, format: email }
+                name: { type: string, maxLength: 120 }
+                roleIds: { type: array, items: { type: string }, maxItems: 20 }
+      responses:
+        '201': { description: User invited }
+  /admin/users/{id}:
+    get:
+      tags: [Users & Permissions]
+      operationId: getAdminUser
+      security: [{ bearerAuth: [] }]
+      x-permissions: [user:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: User detail without password hash }
+    patch:
+      tags: [Users & Permissions]
+      operationId: updateAdminUser
+      security: [{ bearerAuth: [] }]
+      x-permissions: [user:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: { type: string, maxLength: 120 }
+                status: { type: string, enum: [ACTIVE, INVITED, DISABLED] }
+      responses:
+        '200': { description: User updated }
+  /admin/roles:
+    get:
+      tags: [Users & Permissions]
+      operationId: listRoles
+      security: [{ bearerAuth: [] }]
+      x-permissions: [role:read]
+      responses:
+        '200': { description: Roles and assigned permission codes }
+    post:
+      tags: [Users & Permissions]
+      operationId: createRole
+      security: [{ bearerAuth: [] }]
+      x-permissions: [role:create]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, name]
+              properties:
+                code: { type: string, maxLength: 80 }
+                name: { type: string, maxLength: 120 }
+                permissionIds: { type: array, items: { type: string } }
+      responses:
+        '201': { description: Role created }
+  /admin/roles/{id}:
+    patch:
+      tags: [Users & Permissions]
+      operationId: updateRole
+      security: [{ bearerAuth: [] }]
+      x-permissions: [role:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: { type: string, maxLength: 120 }
+                permissionIds: { type: array, items: { type: string } }
+      responses:
+        '200': { description: Role updated }
+  /admin/permissions:
+    get:
+      tags: [Users & Permissions]
+      operationId: listPermissions
+      security: [{ bearerAuth: [] }]
+      x-permissions: [permission:read]
+      responses:
+        '200': { description: Permission dictionary }
+  /admin/audit-logs:
+    get:
+      tags: [Audit & Exports]
+      operationId: listAuditLogs
+      security: [{ bearerAuth: [] }]
+      x-permissions: [audit-log:read]
+      parameters: [{ $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Cursor' }]
+      responses:
+        '200': { description: Redacted audit events }
+  /admin/exports:
+    post:
+      tags: [Audit & Exports]
+      operationId: createExportJob
+      security: [{ bearerAuth: [] }]
+      x-permissions: [data-export:create]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [resource, format, filters]
+              properties:
+                resource: { type: string, enum: [products, customers, inquiries, suppliers, supplier-costs, quotes, audit-logs] }
+                format: { type: string, enum: [csv, xlsx] }
+                filters: { type: object, additionalProperties: true }
+      responses:
+        '202': { description: Export job queued; scope and fields server-authorized }
+  /admin/exports/{id}:
+    get:
+      tags: [Audit & Exports]
+      operationId: getExportJob
+      security: [{ bearerAuth: [] }]
+      x-permissions: [data-export:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Export job status and short-lived authorized download URL }
+  /admin/ai/providers:
+    get:
+      tags: [AI Configuration]
+      operationId: listAiProviders
+      security: [{ bearerAuth: [] }]
+      x-permissions: [ai-provider:read]
+      responses:
+        '200': { description: Provider metadata; secret values never returned }
+    post:
+      tags: [AI Configuration]
+      operationId: createAiProvider
+      security: [{ bearerAuth: [] }]
+      x-permissions: [ai-provider:create]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [provider, displayName]
+              properties:
+                provider: { type: string, enum: [OPENAI, GEMINI, PERPLEXITY, GOOGLE, OTHER] }
+                displayName: { type: string, maxLength: 120 }
+                secret: { type: string, writeOnly: true, minLength: 1 }
+                baseUrl: { type: string, format: uri }
+      responses:
+        '201': { description: Provider saved; secret stored encrypted/secret manager, never echoed }
+  /admin/ai/providers/{id}:
+    patch:
+      tags: [AI Configuration]
+      operationId: updateAiProvider
+      security: [{ bearerAuth: [] }]
+      x-permissions: [ai-provider:update]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                displayName: { type: string, maxLength: 120 }
+                secret: { type: string, writeOnly: true }
+                enabled: { type: boolean }
+      responses:
+        '200': { description: Updated; response contains configured flag only }
+  /admin/ai/task-routes:
+    get:
+      tags: [AI Configuration]
+      operationId: listAiTaskRoutes
+      security: [{ bearerAuth: [] }]
+      x-permissions: [ai-route:read]
+      responses:
+        '200': { description: Task routing configuration }
+    put:
+      tags: [AI Configuration]
+      operationId: replaceAiTaskRoutes
+      security: [{ bearerAuth: [] }]
+      x-permissions: [ai-route:update]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [taskCode, providerId, model]
+                properties:
+                  taskCode: { type: string }
+                  providerId: { type: string }
+                  model: { type: string }
+                  fallbackProviderId: { type: string }
+                  enabled: { type: boolean }
+      responses:
+        '200': { description: Task routes updated }
+  /admin/ai/usage:
+    get:
+      tags: [AI Configuration]
+      operationId: getAiUsage
+      security: [{ bearerAuth: [] }]
+      x-permissions: [ai-usage:read]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        '200': { description: Aggregated AI usage and cost; no prompt secrets }
+  /admin/suppliers/{id}/contacts:
+    get:
+      tags: [Suppliers & Costs]
+      operationId: listSupplierContacts
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier-contact:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Supplier contacts; restricted internal fields }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Suppliers & Costs]
+      operationId: createSupplierContact
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier-contact:create]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 120 }
+                role: { type: string, maxLength: 100 }
+                email: { type: string, format: email }
+                phone: { type: string, maxLength: 80 }
+                whatsapp: { type: string, maxLength: 80 }
+                isPrimary: { type: boolean }
+      responses:
+        '201': { description: Supplier contact created }
+  /admin/suppliers/{id}/performance:
+    get:
+      tags: [Suppliers & Costs]
+      operationId: getSupplierPerformance
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier-performance:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Supplier performance periods }
+  /admin/supplier-costs/{id}:
+    get:
+      tags: [Suppliers & Costs]
+      operationId: getSupplierCost
+      security: [{ bearerAuth: [] }]
+      x-permissions: [supplier-cost:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Cost detail; permission-gated internal DTO, content: { application/json: { schema: { $ref: '#/components/schemas/SupplierCostResponse' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/customers/{id}/contacts:
+    get:
+      tags: [CRM & Inquiries]
+      operationId: listCustomerContacts
+      security: [{ bearerAuth: [] }]
+      x-permissions: [contact:read]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Customer contacts filtered by actor data scope }
+    post:
+      tags: [CRM & Inquiries]
+      operationId: createCustomerContact
+      security: [{ bearerAuth: [] }]
+      x-permissions: [contact:create]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 120 }
+                jobTitle: { type: string, maxLength: 120 }
+                email: { type: string, format: email }
+                phone: { type: string, maxLength: 80 }
+                whatsapp: { type: string, maxLength: 80 }
+                isPrimary: { type: boolean }
+      responses:
+        '201': { description: Customer contact created }
+  /admin/inquiries/{id}/attachments/{attachmentId}/release:
+    post:
+      tags: [CRM & Inquiries]
+      operationId: releaseInquiryAttachment
+      security: [{ bearerAuth: [] }]
+      x-permissions: [inquiry-attachment:release]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: attachmentId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Short-lived download grant; only if malware scan status is CLEAN }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/BusinessRuleViolation' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: huanyu_refresh
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 128 }
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 180 }
+    Locale:
+      name: locale
+      in: query
+      required: false
+      schema: { type: string, default: en, enum: [en, zh-CN, id, vi, th] }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: { type: string, maxLength: 512 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 16, maxLength: 128 }
+    RequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      schema: { type: string, maxLength: 120 }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      schema: { type: string, maxLength: 128 }
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Missing or invalid authentication
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Permission or data-scope denied
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Resource not found or not visible
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Conflict:
+      description: State, version or idempotency conflict
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    BusinessRuleViolation:
+      description: Business rule violation
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    PublishGateFailed:
+      description: Product publish gate failed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/PublishGateErrorResponse' }
+    RateLimited:
+      description: Rate limit exceeded
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+  schemas:
+    Meta:
+      type: object
+      properties:
+        requestId: { type: string }
+    Pagination:
+      type: object
+      required: [limit, hasMore]
+      properties:
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        nextCursor: { type: [string, 'null'] }
+        hasMore: { type: boolean }
+    ErrorResponse:
+      type: object
+      required: [error, meta]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: array, items: { type: object, additionalProperties: true } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    PublishGateErrorResponse:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+        - type: object
+          properties:
+            error:
+              type: object
+              properties:
+                gateIssues: { type: array, items: { $ref: '#/components/schemas/PublishIssue' } }
+    Locale:
+      type: object
+      required: [code, status, stage]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [PLANNED, ENABLED, PUBLISHED, DISABLED] }
+        stage: { type: string, enum: [LAUNCH, PHASE_2, PHASE_3, PLANNED] }
+    LocaleListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Locale' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    ProductType:
+      type: object
+      required: [id, code, name]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+    ProductTypeWrite:
+      type: object
+      additionalProperties: false
+      required: [code, name]
+      properties:
+        code: { type: string, maxLength: 80, pattern: '^[A-Z0-9_-]+$' }
+        name: { type: string, maxLength: 180 }
+        description: { type: string, maxLength: 5000 }
+    ProductTypePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 180 }
+        description: { type: string, maxLength: 5000 }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+    ProductTypeResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/ProductType' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    ProductTypeListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/ProductType' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    AttributeDefinition:
+      type: object
+      required: [id, key, label, dataType]
+      properties:
+        id: { type: string }
+        key: { type: string }
+        label: { type: string }
+        dataType: { type: string, enum: [TEXT, NUMBER, BOOLEAN, ENUM, RANGE, DIMENSION, NUMBER_WITH_CONDITION, JSON] }
+        unit: { type: [string, 'null'] }
+        requiredForPublish: { type: boolean }
+        filterable: { type: boolean }
+        comparable: { type: boolean }
+        inheritable: { type: boolean }
+    AttributeWrite:
+      type: object
+      additionalProperties: false
+      required: [key, label, dataType]
+      properties:
+        key: { type: string, pattern: '^[a-z][a-zA-Z0-9]*$' }
+        label: { type: string, maxLength: 120 }
+        dataType: { type: string, enum: [TEXT, NUMBER, BOOLEAN, ENUM, RANGE, DIMENSION, NUMBER_WITH_CONDITION, JSON] }
+        unit: { type: string, maxLength: 40 }
+        requiredForPublish: { type: boolean, default: false }
+        filterable: { type: boolean, default: false }
+        comparable: { type: boolean, default: false }
+        inheritable: { type: boolean, default: false }
+        validation: { type: object, additionalProperties: true }
+        options: { type: array, items: { type: string } }
+    AttributePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        label: { type: string, maxLength: 120 }
+        unit: { type: string, maxLength: 40 }
+        requiredForPublish: { type: boolean }
+        filterable: { type: boolean }
+        comparable: { type: boolean }
+        inheritable: { type: boolean }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+    AttributeResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/AttributeDefinition' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    AttributeListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/AttributeDefinition' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    Series:
+      type: object
+      required: [id, code, name, productTypeId]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        productTypeId: { type: string }
+        inheritedAttributeKeys: { type: array, items: { type: string } }
+    SeriesWrite:
+      type: object
+      additionalProperties: false
+      required: [productTypeId, code, name]
+      properties:
+        productTypeId: { type: string }
+        code: { type: string, maxLength: 80 }
+        name: { type: string, maxLength: 180 }
+        inheritedAttributeKeys: { type: array, items: { type: string }, uniqueItems: true }
+    SeriesPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 180 }
+        inheritedAttributeKeys: { type: array, items: { type: string }, uniqueItems: true }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+    SeriesResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/Series' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    SeriesListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Series' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    AttributeValueInput:
+      type: object
+      additionalProperties: false
+      required: [attributeKey, value]
+      properties:
+        attributeKey: { type: string }
+        value: {}
+        unit: { type: string }
+        source: { type: string, enum: [SERIES_DEFAULT, MODEL_MEASURED, MANUAL_VERIFIED, IMPORTED] }
+        sourceNote: { type: string, maxLength: 1000 }
+        sourceReference: { type: string, maxLength: 500 }
+    AttributeValuesWrite:
+      type: object
+      additionalProperties: false
+      required: [values]
+      properties:
+        values: { type: array, items: { $ref: '#/components/schemas/AttributeValueInput' } }
+    ProductModelWrite:
+      type: object
+      additionalProperties: false
+      required: [productTypeId, seriesId, categoryId, modelCode, slug]
+      properties:
+        productTypeId: { type: string }
+        seriesId: { type: string }
+        categoryId: { type: string }
+        modelCode: { type: string, maxLength: 120 }
+        slug: { type: string, maxLength: 180 }
+        status: { type: string, enum: [DRAFT, PENDING] }
+    ProductModelPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        categoryId: { type: string }
+        slug: { type: string, maxLength: 180 }
+        status: { type: string, enum: [DRAFT, PENDING] }
+        internalEditorNote: { type: string, maxLength: 2000 }
+    ProductAttribute:
+      type: object
+      properties:
+        key: { type: string }
+        label: { type: string }
+        value: {}
+        unit: { type: [string, 'null'] }
+        source: { type: string, enum: [MODEL_VERIFIED, SERIES_INHERITED] }
+    ProductPublic:
+      type: object
+      required: [id, slug, modelCode, attributes, locale]
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        modelCode: { type: string }
+        locale: { type: string }
+        productType: { type: object, properties: { code: { type: string }, name: { type: string } } }
+        series: { type: object, properties: { code: { type: string }, name: { type: string } } }
+        content: { type: object, properties: { name: { type: string }, description: { type: string }, seoTitle: { type: string }, seoDescription: { type: string } } }
+        attributes: { type: array, items: { $ref: '#/components/schemas/ProductAttribute' } }
+        files: { type: array, items: { $ref: '#/components/schemas/ProductFile' } }
+        publishedVersion: { type: integer }
+    ProductAdmin:
+      allOf:
+        - $ref: '#/components/schemas/ProductPublic'
+        - type: object
+          properties:
+            status: { type: string, enum: [DRAFT, PENDING, PUBLISHED, ARCHIVED] }
+            version: { type: integer }
+            publishIssues: { type: array, items: { $ref: '#/components/schemas/PublishIssue' } }
+    ProductResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/ProductPublic' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    ProductListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/ProductPublic' } }
+        meta:
+          allOf:
+            - $ref: '#/components/schemas/Meta'
+            - type: object
+              properties: { pagination: { $ref: '#/components/schemas/Pagination' } }
+    AdminProductResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/ProductAdmin' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    AdminProductListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/ProductAdmin' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    PublishIssue:
+      type: object
+      required: [code, field, message]
+      properties:
+        code: { type: string }
+        field: { type: string }
+        message: { type: string }
+        severity: { type: string, enum: [ERROR, WARNING] }
+    PublishValidationResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [canPublish, issues]
+          properties:
+            canPublish: { type: boolean }
+            issues: { type: array, items: { $ref: '#/components/schemas/PublishIssue' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    VersionListResponse:
+      type: object
+      properties:
+        data: { type: array, items: { type: object, properties: { version: { type: integer }, createdAt: { type: string, format: date-time }, changeNote: { type: string } } } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    Category:
+      type: object
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        name: { type: string }
+        level: { type: integer, minimum: 1, maximum: 4 }
+        children: { type: array, items: { $ref: '#/components/schemas/Category' } }
+    CategoryListResponse:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Category' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    CategoryResponse:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Category' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    ProductFile:
+      type: object
+      properties:
+        id: { type: string }
+        type: { type: string }
+        title: { type: string }
+        downloadUrl: { type: string, format: uri }
+    ProductFileListResponse:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/ProductFile' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    RelationListResponse:
+      type: object
+      properties:
+        data: { type: array, items: { type: object, properties: { relationType: { type: string }, model: { $ref: '#/components/schemas/ProductPublic' }, verifiedAt: { type: [string, 'null'], format: date-time } } } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    PublicInquiryCreate:
+      type: object
+      additionalProperties: false
+      required: [companyName, countryCode, contactName, email, message]
+      properties:
+        companyName: { type: string, minLength: 2, maxLength: 200 }
+        countryCode: { type: string, minLength: 2, maxLength: 2 }
+        contactName: { type: string, minLength: 1, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 180 }
+        whatsapp: { type: string, maxLength: 80 }
+        message: { type: string, minLength: 5, maxLength: 10000 }
+        productModelId: { type: string }
+        modelCode: { type: string, maxLength: 120 }
+        quantity: { type: string, pattern: '^\\d+(\\.\\d{1,4})?$' }
+        application: { type: string, maxLength: 2000 }
+        operatingPressure: { type: string, maxLength: 120 }
+        sourcePath: { type: string, maxLength: 500 }
+        locale: { type: string, enum: [en, zh-CN, id, vi, th] }
+        utm: { type: object, additionalProperties: { type: string, maxLength: 200 } }
+        attachmentIds: { type: array, items: { type: string }, maxItems: 5 }
+    InquiryReceiptResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: object, required: [inquiryNo, status], properties: { inquiryNo: { type: string }, status: { type: string }, receivedAt: { type: string, format: date-time } } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    SupplierWrite:
+      type: object
+      additionalProperties: false
+      required: [supplierCode, legalName, displayName, countryCode]
+      properties:
+        supplierCode: { type: string, maxLength: 80 }
+        legalName: { type: string, maxLength: 200 }
+        displayName: { type: string, maxLength: 180 }
+        countryCode: { type: string, minLength: 2, maxLength: 2 }
+        address: { type: string, maxLength: 2000 }
+        internalNotes: { type: string, maxLength: 5000 }
+    SupplierPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName: { type: string, maxLength: 180 }
+        address: { type: string, maxLength: 2000 }
+        status: { type: string, enum: [ACTIVE, INACTIVE, SUSPENDED] }
+        qualityStatus: { type: string, enum: [PENDING, QUALIFIED, SUSPENDED, REJECTED] }
+        internalNotes: { type: string, maxLength: 5000 }
+    Supplier:
+      type: object
+      properties:
+        id: { type: string }
+        supplierCode: { type: string }
+        legalName: { type: string }
+        displayName: { type: string }
+        countryCode: { type: string }
+        status: { type: string }
+        qualityStatus: { type: string }
+        internalNotes: { type: string }
+    SupplierResponse:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Supplier' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    SupplierListResponse:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Supplier' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    SupplierProductWrite:
+      type: object
+      additionalProperties: false
+      required: [supplierId, productTypeId]
+      properties:
+        supplierId: { type: string }
+        productTypeId: { type: string }
+        seriesId: { type: [string, 'null'] }
+        modelId: { type: [string, 'null'] }
+        supplierModelCode: { type: string, maxLength: 120 }
+        oemSupported: { type: boolean }
+        moq: { type: string, pattern: '^\\d+(\\.\\d{1,4})?$' }
+        leadTimeDays: { type: integer, minimum: 0 }
+    SupplierProduct:
+      type: object
+      properties:
+        id: { type: string }
+        supplierId: { type: string }
+        productTypeId: { type: string }
+        seriesId: { type: [string, 'null'] }
+        modelId: { type: [string, 'null'] }
+        supplierModelCode: { type: [string, 'null'] }
+        oemSupported: { type: boolean }
+        leadTimeDays: { type: [integer, 'null'] }
+    SupplierProductResponse:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/SupplierProduct' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    SupplierProductListResponse:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/SupplierProduct' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    SupplierCostWrite:
+      type: object
+      additionalProperties: false
+      required: [currency, unitCost, priceUnit, minQuantity, taxMode, costBasis, effectiveFrom]
+      properties:
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        unitCost: { type: string, pattern: '^\\d+(\\.\\d{1,4})?$' }
+        priceUnit: { type: string, maxLength: 40 }
+        minQuantity: { type: string, pattern: '^\\d+(\\.\\d{1,4})?$' }
+        maxQuantity: { type: [string, 'null'], pattern: '^\\d+(\\.\\d{1,4})?$' }
+        taxMode: { type: string, enum: [TAX_INCLUDED, TAX_EXCLUDED, UNKNOWN] }
+        costBasis: { type: string, enum: [EXW, FOB, CIF, DDP, OTHER] }
+        effectiveFrom: { type: string, format: date-time }
+        effectiveTo: { type: [string, 'null'], format: date-time }
+        internalNote: { type: string, maxLength: 2000 }
+    SupplierCost:
+      type: object
+      properties:
+        id: { type: string }
+        currency: { type: string }
+        unitCost: { type: string, description: Decimal string; never use binary floating point }
+        priceUnit: { type: string }
+        minQuantity: { type: string }
+        maxQuantity: { type: [string, 'null'] }
+        approvalStatus: { type: string, enum: [DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, EXPIRED] }
+        effectiveFrom: { type: string, format: date-time }
+        effectiveTo: { type: [string, 'null'], format: date-time }
+    SupplierCostResponse:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/SupplierCost' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    SupplierCostListResponse:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/SupplierCost' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    CustomerWrite:
+      type: object
+      additionalProperties: false
+      required: [companyName]
+      properties:
+        companyName: { type: string, maxLength: 200 }
+        countryCode: { type: string, maxLength: 2 }
+        website: { type: string, format: uri }
+        source: { type: string, maxLength: 100 }
+        assignedToId: { type: string }
+    CustomerPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        companyName: { type: string, maxLength: 200 }
+        countryCode: { type: string, maxLength: 2 }
+        website: { type: string, format: uri }
+        status: { type: string, enum: [LEAD, ACTIVE, INACTIVE, BLOCKED] }
+    Customer:
+      type: object
+      properties:
+        id: { type: string }
+        companyName: { type: string }
+        countryCode: { type: [string, 'null'] }
+        website: { type: [string, 'null'] }
+        status: { type: string }
+    CustomerResponse:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Customer' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    CustomerListResponse:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Customer' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    InquiryPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        status: { type: string, enum: [NEW, ASSIGNED, REPLIED, TECHNICAL_REVIEW, QUOTED, WON, LOST, SPAM] }
+        assignedToId: { type: string }
+        application: { type: string, maxLength: 2000 }
+        operatingPressure: { type: string, maxLength: 120 }
+    Inquiry:
+      type: object
+      properties:
+        id: { type: string }
+        inquiryNo: { type: string }
+        companyName: { type: string }
+        contactName: { type: string }
+        email: { type: string, format: email }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+    InquiryResponse:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Inquiry' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    InquiryListResponse:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Inquiry' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    QuoteWrite:
+      type: object
+      additionalProperties: false
+      required: [inquiryId, customerId, currency, lines]
+      properties:
+        inquiryId: { type: string }
+        customerId: { type: string }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        incoterm: { type: string, maxLength: 20 }
+        destination: { type: string, maxLength: 180 }
+        paymentTerms: { type: string, maxLength: 2000 }
+        validityDays: { type: integer, minimum: 1, maximum: 365 }
+        lines:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [description, quantity, unitPrice]
+            properties:
+              modelId: { type: string }
+              modelCodeSnapshot: { type: string, maxLength: 120 }
+              description: { type: string, minLength: 1, maxLength: 2000 }
+              quantity: { type: string, pattern: '^\\d+(\\.\\d{1,4})?$' }
+              unitPrice: { type: string, pattern: '^\\d+(\\.\\d{1,4})?$' }
+              leadTime: { type: string, maxLength: 120 }
+    QuotePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        incoterm: { type: string, maxLength: 20 }
+        destination: { type: string, maxLength: 180 }
+        paymentTerms: { type: string, maxLength: 2000 }
+        validityDays: { type: integer, minimum: 1, maximum: 365 }
+        lines: { type: array, items: { type: object, additionalProperties: true } }
+    Quote:
+      type: object
+      properties:
+        id: { type: string }
+        quoteNo: { type: string }
+        inquiryId: { type: string }
+        customerId: { type: string }
+        version: { type: integer }
+        currency: { type: string }
+        status: { type: string }
+        lines: { type: array, items: { type: object, properties: { description: { type: string }, quantity: { type: string }, unitPrice: { type: string }, lineTotal: { type: string } } } }
+        total: { type: string }
+    QuoteResponse:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Quote' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    QuoteListResponse:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Quote' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    ContentWrite:
+      type: object
+      additionalProperties: false
+      required: [pageType, slug, localeCode, title, body]
+      properties:
+        pageType: { type: string, maxLength: 40 }
+        slug: { type: string, maxLength: 180 }
+        localeCode: { type: string, maxLength: 8 }
+        title: { type: string, maxLength: 200 }
+        body: { type: string, maxLength: 100000 }
+        seoTitle: { type: string, maxLength: 180 }
+        seoDescription: { type: string, maxLength: 320 }
+    ContentPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        title: { type: string, maxLength: 200 }
+        body: { type: string, maxLength: 100000 }
+        seoTitle: { type: string, maxLength: 180 }
+        seoDescription: { type: string, maxLength: 320 }
+    Content:
+      type: object
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        title: { type: string }
+        excerpt: { type: string }
+    ContentResponse:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Content' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    ContentListResponse:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Content' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    AuthResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            accessToken: { type: string, writeOnly: true }
+            expiresIn: { type: integer }
+            user: { type: object, properties: { id: { type: string }, email: { type: string }, name: { type: string } } }
+        meta: { $ref: '#/components/schemas/Meta' }

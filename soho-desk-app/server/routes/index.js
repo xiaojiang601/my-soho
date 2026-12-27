@@ -1,3 +1,4 @@
+import { registerSite } from './site.js';
 /**
  * 路由装配：注册顺序有讲究 ——
  * 公开的登录接口必须在鉴权中间件之前，Webhook 在鉴权体系之外。
@@ -31,6 +32,7 @@ export function registerApiRoutes(app, { requireApiAuth }) {
   app.use('/api', requireApiAuth);
 
   // 3) 需要登录的业务接口
+  if (process.env.VITE_SITE_MANAGEMENT_ENABLED !== 'false') registerSite(app);
   registerStateRoutes(app);
   registerAuthRoutes(app);
   registerDashboardRoutes(app);

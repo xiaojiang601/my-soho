@@ -16,14 +16,15 @@ export function configureHttp({ getToken: tokenGetter, onUnauthorized: handler }
 
 export async function request(path, { method = 'GET', body } = {}) {
   const headers = {};
-  if (body) headers['Content-Type'] = 'application/json';
+  const multipart = body instanceof FormData;
+  if (body && !multipart) headers['Content-Type'] = 'application/json';
   const token = getToken();
   if (token) headers.Authorization = 'Bearer ' + token;
 
   const res = await fetch('/api' + path, {
     method,
     headers: Object.keys(headers).length ? headers : undefined,
-    body: body ? JSON.stringify(body) : undefined,
+    body: multipart ? body : body ? JSON.stringify(body) : undefined,
   });
 
   let json = {};

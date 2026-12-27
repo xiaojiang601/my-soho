@@ -1,3 +1,5 @@
+import { defineAsyncComponent } from 'vue';
+import { siteEnabled, sitePages } from './site.js';
 /**
  * 路由表：视图组件 + 侧栏导航项 + 页头文案。
  * 新增页面只需在这里加一条，侧栏与页头会自动出现。
@@ -56,6 +58,14 @@ export const routes = [
     subtitle: 'WhatsApp / Messenger 会话与实时翻译',
     badge: 'unread',
   },
+  ...(siteEnabled ? [{
+    name: 'site',
+    label: '独立站',
+    children: sitePages,
+    icon: '◉',
+    component: defineAsyncComponent(() => import('../views/Site.vue')),
+    subtitle: '寰宇国际 · 产品与内容、询盘跟进、审核发布',
+  }] : []),
   {
     name: 'settings',
     label: '设置与备份',
@@ -66,3 +76,17 @@ export const routes = [
 ];
 
 export const routeByName = Object.fromEntries(routes.map((r) => [r.name, r]));
+
+if (siteEnabled) {
+  const component = routeByName.site.component;
+  for (const page of sitePages) routeByName[page.name] = {...page, component};
+}
+
+if (siteEnabled) {
+  const operations = defineAsyncComponent(() => import('../views/SiteOps.vue'));
+  for (const name of ['site-workbench','site-types','site-series','site-attributes','site-seo']) {
+    routeByName[name].component = operations;
+  }
+}
+
+if (siteEnabled) routeByName['site-search'].component = defineAsyncComponent(() => import('../views/SiteSearch.vue'));

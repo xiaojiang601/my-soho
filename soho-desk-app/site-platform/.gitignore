@@ -1,0 +1,12 @@
+node_modules
+.pnpm-store
+dist
+.output
+.nuxt
+.env
+.env.*
+!.env.example
+coverage
+backups/
+*.tsbuildinfo
+*.dump

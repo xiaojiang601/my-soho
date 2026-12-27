@@ -7,12 +7,7 @@ import { today, addDays, diffDays as daysBetween } from '../lib/time.js';
 import { newLog, stampFor, custTimeline } from '../services/timeline.js';
 import { cadenceOf } from '../services/todos.js';
 
-export function registerCustomerRoutes(app) {
-  app.get('/api/customers', wrap((req, res) => ok(res, db().customers)));
-
-  app.post('/api/customers', wrap((req, res) => {
-    const body = req.body || {};
-    if (!body.company && !body.name) return fail(res, 400, '公司或联系人至少填一个');
+function buildCustomer(body) {
     const c = {
       id: uid('c'), logs: [], createdAt: nowISO(),
       company: body.company || body.name, name: body.name || '',
@@ -33,6 +28,41 @@ export function registerCustomerRoutes(app) {
         if (k in body.doc) c.doc[k] = String(body.doc[k] ?? '');
       });
     }
+    return c;
+}
+
+export function registerCustomerRoutes(app) {
+  if (process.env.VITE_SITE_MANAGEMENT_ENABLED !== 'false') {
+    app.post('/api/site/customer', wrap((req, res) => {
+      const {id, email, name, company, country, summary, customerId} = req.body || {};
+      if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/i.test(id) ||
+          ![email,name,company,country].every(v => typeof v === 'string' && v.length <= 200) ||
+          !name.trim() || !/^\S+@\S+$/.test(email) ||
+          typeof summary !== 'string' || summary.length > 12000)
+        return fail(res,400,'询盘资料不完整');
+      const customers = db().customers;
+      const prior = customers.find(c => c.siteInquiries?.includes(id));
+      if (prior) return ok(res,{id:prior.id, repeated:true});
+      const matches = customers.filter(c => String(c.email || '').trim().toLowerCase() === email.toLowerCase());
+      let target = matches.find(c => c.id === customerId);
+      if (!target && (matches.length || customerId)) return fail(res,409,'客户信息已变化，请刷新并重新确认关联');
+      if (!target) {
+        target = buildCustomer({company,name,email,country,next:today(),tags:['寰宇独立站']});
+        customers.push(target);
+      }
+      (target.siteInquiries ||= []).push(id);
+      (target.logs ||= []).push(newLog('网站询盘 ' + id + ' · ' + name + ' · ' + summary));
+      touch();
+      return ok(res,{id:target.id});
+    }));
+  }
+
+  app.get('/api/customers', wrap((req, res) => ok(res, db().customers)));
+
+  app.post('/api/customers', wrap((req, res) => {
+    const body = req.body || {};
+    if (!body.company && !body.name) return fail(res, 400, '公司或联系人至少填一个');
+    const c = buildCustomer(body);
     db().customers.push(c);
     touch();
     return ok(res, c);
