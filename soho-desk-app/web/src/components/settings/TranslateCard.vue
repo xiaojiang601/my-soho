@@ -16,6 +16,10 @@ const tr = ref({
   target: store.state.settings.translate.target,
   auto: store.state.settings.translate.auto,
   transcribeAuto: store.state.settings.translate.transcribe?.auto === true,
+  transcribeProvider: store.state.settings.translate.transcribe?.provider === 'deepseek' ? 'deepseek' : 'compat',
+  transcribeBaseUrl: store.state.settings.translate.transcribe?.baseUrl || '',
+  transcribeModel: store.state.settings.translate.transcribe?.model || '',
+  transcribeKey: '',
   outDefault: store.state.settings.translate.outDefault || 'auto',
   deeplEndpoint: store.state.settings.translate.deepl.endpoint,
   deeplKey: '',
@@ -27,6 +31,8 @@ const langOpts = computed(() => {
     .map((c) => ({ v: c, k: langLabelCn(c) || c }));
 });
 
+const isDsStt = computed(() => tr.value.transcribeProvider === 'deepseek');
+
 const testText = ref('Please confirm the delivery date, the balance must reach us before the vessel closes.');
 const testOut = ref(null);
 const busy = ref(false);
@@ -37,17 +43,33 @@ async function saveTranslate() {
       provider: tr.value.provider,
       target: tr.value.target,
       auto: tr.value.auto,
-      transcribe: { auto: tr.value.transcribeAuto },
+      transcribe: {
+        auto: tr.value.transcribeAuto,
+        provider: tr.value.transcribeProvider,
+        baseUrl: tr.value.transcribeBaseUrl.trim(),
+        model: tr.value.transcribeModel.trim(),
+      },
       outDefault: tr.value.outDefault,
       deepl: { endpoint: tr.value.deeplEndpoint },
     },
   };
+  if (tr.value.transcribeKey) payload.translate.transcribe.apiKey = tr.value.transcribeKey;
   if (tr.value.deeplKey) payload.translate.deepl.apiKey = tr.value.deeplKey;
   try {
     await updateSettings(payload);
     tr.value.deeplKey = '';
+    tr.value.transcribeKey = '';
     await loadState();
     toast('翻译设置已保存', 'ok');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function clearTranscribeKey() {
+  if (!(await confirmDelete('清除已保存的语音转写 API Key？', { confirmText: '清除' }))) return;
+  try {
+    await updateSettings({ translate: { transcribe: { apiKey: '' } } });
+    await loadState();
+    toast('已清除语音转写 Key', 'ok');
   } catch (e) { toast(e.message, 'error'); }
 }
 
@@ -111,8 +133,6 @@ async function testTranslate() {
           <label>收到消息后自动翻译</label>
           <el-checkbox v-model="tr.auto" style="margin-top:6px">自动识别对方语言并译成目标语言</el-checkbox>
           <div class="tiny" style="margin-top:3px">开：对方发来即自动出中文，语言由模型判定（一次调用同时做识别+翻译）。关：只在收件箱里手动点翻译。</div>
-          <el-checkbox v-model="tr.transcribeAuto" style="margin-top:10px">收到语音后自动转写文字</el-checkbox>
-          <div class="tiny" style="margin-top:3px">默认关闭；节省转写额度。关闭后仍可在收件箱手动点语音转写。</div>
         </div>
       </div>
 
@@ -126,6 +146,61 @@ async function testTranslate() {
             <el-input v-model="tr.deeplKey" type="password" placeholder="xxxxxxxx:fx" />
             <el-button size="small" v-if="s.translate.deepl.hasKey" @click="clearKey()">清除</el-button>
           </div>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+      <div class="sec-t">语音转文字（Speech-to-Text）</div>
+      <div class="banner" :class="{ warn: !s.translate.transcribe?.hasKey }" style="margin-bottom:10px">
+        <span v-if="s.translate.transcribe?.hasKey">
+          已配置转写服务 Key<span v-if="s.translate.transcribe?.usingPoolKey">（复用模型池里的 DeepSeek Key）</span>。
+        </span>
+        <span v-else>
+          未配置转写 Key。可选：① 服务类型选「DeepSeek 语音识别」，自动复用模型池里的 DeepSeek Key；
+          ② 服务类型选「OpenAI 兼容」，填 OpenAI Whisper / Groq / 硅基流动等支持 <code>/audio/transcriptions</code> 的 Key。
+        </span>
+      </div>
+      <div class="f3" style="grid-template-columns:1fr 1fr">
+        <div class="field">
+          <label>服务类型</label>
+          <el-select v-model="tr.transcribeProvider">
+            <el-option label="OpenAI 兼容（/audio/transcriptions）" value="compat" />
+            <el-option label="DeepSeek 语音识别（/v1/tools/asr，≤120 秒）" value="deepseek" />
+          </el-select>
+          <div class="tiny" style="margin-top:3px">
+            {{ isDsStt
+              ? 'DeepSeek 语音识别：无需模型名，支持 16 位 PCM WAV / OGG Opus，单次 ≤120 秒、≤8MB，按音频时长计费（约 0.39–0.78 元/小时）'
+              : 'OpenAI 兼容接口：OpenAI Whisper、Groq、硅基流动、自建 faster-whisper 等' }}
+          </div>
+        </div>
+        <div class="field">
+          <label>转写服务 Base URL</label>
+          <el-input v-model="tr.transcribeBaseUrl" :placeholder="isDsStt ? 'https://api.deepseek.com/v1' : 'https://api.openai.com/v1'" />
+          <div class="tiny" style="margin-top:3px">
+            {{ isDsStt
+              ? '留空默认 https://api.deepseek.com/v1'
+              : '留空默认 OpenAI；Groq 填 https://api.groq.com/openai/v1，硅基流动填 https://api.siliconflow.cn/v1' }}
+          </div>
+        </div>
+        <div v-if="!isDsStt" class="field">
+          <label>转写模型</label>
+          <el-input v-model="tr.transcribeModel" placeholder="whisper-1" />
+          <div class="tiny" style="margin-top:3px">OpenAI：whisper-1 / gpt-4o-mini-transcribe；Groq：whisper-large-v3；硅基流动：FunAudioLLM/SenseVoiceSmall</div>
+        </div>
+        <div class="field">
+          <label>
+            转写 API Key
+            {{ s.translate.transcribe?.hasOwnKey ? '（已保存，留空不改）' : (isDsStt ? '（可留空，复用模型池 DeepSeek Key）' : '') }}
+          </label>
+          <div style="display:flex;gap:6px">
+            <el-input v-model="tr.transcribeKey" type="password" :placeholder="isDsStt ? '留空则用模型池的 DeepSeek Key' : 'sk-...'" />
+            <el-button size="small" v-if="s.translate.transcribe?.hasOwnKey" @click="clearTranscribeKey()">清除</el-button>
+          </div>
+        </div>
+        <div class="field">
+          <label>自动转写</label>
+          <el-checkbox v-model="tr.transcribeAuto" style="margin-top:6px">收到语音后自动转写文字</el-checkbox>
+          <div class="tiny" style="margin-top:3px">默认关闭节省额度；关闭后仍可在收件箱手动点语音转写。</div>
         </div>
       </div>
 

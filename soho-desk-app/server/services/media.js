@@ -15,7 +15,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { db, uid, touch } from '../db/index.js';
 import { DATA_DIR, MEDIA_DIR } from '../config.js';
-import { EXT_MIME, MAX_BYTES, kindOfExt } from './msgTypes.js';
+import { EXT_MIME, kindOfExt, extOfMime, maxBytesOf, KINDS } from './msgTypes.js';
 
 const PUBLIC_SECRET = process.env.MEDIA_SECRET || 'soho-media-public';
 
@@ -39,14 +39,28 @@ export function publicPath(m) {
 export function saveMedia({ buf, name, mime, kind, convId = '', msgId = '', origin = 'out', extra = {} }) {
   if (!buf || !buf.length) throw new Error('文件内容为空');
   const k = kind || kindOfExt(path.extname(String(name || '')).toLowerCase());
-  const limit = MAX_BYTES[k] || MAX_BYTES.document;
-  if (buf.length > limit) throw new Error(`文件超过 ${(limit / 1024 / 1024).toFixed(0)}MB`);
+  const limit = maxBytesOf(k);
+  if (buf.length > limit) {
+    const label = KINDS[k]?.label || '文件';
+    throw new Error(`${label}超过 ${Math.round(limit / 1024 / 1024)}MB，请压缩后再发`);
+  }
 
   const id = uid('md');
   const month = new Date().toISOString().slice(0, 7);
   const dir = path.join(MEDIA_DIR, month);
   fs.mkdirSync(dir, { recursive: true });
-  const clean = safeName(name || `${k}-${id}`);
+
+  // 入站媒体（视频/图片/语音）Webhook 不带 filename，用 MIME 补上扩展名，
+  // 否则落盘文件没后缀，浏览器下载和本地排查都不方便
+  let fileName = String(name || '');
+  const resolvedMime = String(mime || EXT_MIME[path.extname(fileName).toLowerCase()] || '');
+  if (fileName && !path.extname(fileName)) {
+    const ext = extOfMime(resolvedMime);
+    if (ext) fileName += ext;
+  }
+  if (!fileName) fileName = `${k}-${id}${extOfMime(resolvedMime)}`;
+
+  const clean = safeName(fileName);
   const abs = path.join(dir, `${id}-${clean}`);
   fs.writeFileSync(abs, buf);
 
@@ -55,7 +69,7 @@ export function saveMedia({ buf, name, mime, kind, convId = '', msgId = '', orig
     name: clean,
     stored: path.relative(DATA_DIR, abs),
     size: buf.length,
-    mime: String(mime || EXT_MIME[path.extname(clean).toLowerCase()] || 'application/octet-stream'),
+    mime: resolvedMime || EXT_MIME[path.extname(clean).toLowerCase()] || 'application/octet-stream',
     kind: k,
     convId,
     msgId,
@@ -110,6 +124,26 @@ export async function downloadMetaMedia({ mediaId, cfg }) {
     }
     const buf = Buffer.from(await binRes.arrayBuffer());
     return { ok: true, buf, mime: binRes.headers.get('content-type') || meta.mime_type || '', size: buf.length };
+  } catch (err) {
+    return { ok: false, error: '网络错误：' + err.message };
+  }
+}
+
+/** 从公网 URL 下载媒体（Messenger 附件的 payload.url 等）：失败也不抛异常 */
+export async function downloadRemoteMedia({ url, cfg }) {
+  if (!url) return { ok: false, error: '缺少媒体地址' };
+  try {
+    const auth = cfg?.accessToken ? { Authorization: `Bearer ${cfg.accessToken}` } : {};
+    const res = await fetch(url, { headers: auth });
+    if (!res.ok) {
+      // 部分 CDN 带鉴权头反被拒，退一步不带再试
+      const retry = cfg?.accessToken ? await fetch(url) : null;
+      if (!retry || !retry.ok) return { ok: false, error: `下载媒体失败 HTTP ${res.status}` };
+      const ab = Buffer.from(await retry.arrayBuffer());
+      return { ok: true, buf: ab, mime: retry.headers.get('content-type') || '', size: ab.length };
+    }
+    const ab = Buffer.from(await res.arrayBuffer());
+    return { ok: true, buf: ab, mime: res.headers.get('content-type') || '', size: ab.length };
   } catch (err) {
     return { ok: false, error: '网络错误：' + err.message };
   }

@@ -11,7 +11,8 @@ import InboxSidePanel from '../components/inbox/InboxSidePanel.vue';
 import TemplateModal from '../components/inbox/TemplateModal.vue';
 import {
   store, loadInbox, openConversation, sendMessage, translateMessage, retranslateMissing,
-  loadCapabilities, sendMedia, sendLocation, reactMessage,
+  loadCapabilities, sendMedia, sendLocation, reactMessage, sendContacts, sendInteractive,
+  redownloadMessageMedia,
 } from '../stores/app.js';
 import { toast } from '../utils/dialog.js';
 import { langLabel, initials } from '../utils/format.js';
@@ -99,6 +100,13 @@ async function pickReaction(emoji) {
   } catch (e) { toast(e.message, 'error'); }
 }
 
+async function doDownload(m) {
+  try {
+    await redownloadMessageMedia(m.id);
+    toast('媒体已重新下载', 'ok');
+  } catch (e) { toast(e.message || String(e), 'error'); }
+}
+
 async function doTranslate(m) {
   try {
     const r = await translateMessage(m.id);
@@ -160,13 +168,14 @@ onMounted(async () => {
         <MessageThread
           ref="threadRef" :messages="store.thread"
           :missing-count="missingCount" :fixing="fixing" :can-react="canReact"
-          @translate="doTranslate" @fix="fixMissing" @react="onReact"
+          @translate="doTranslate" @fix="fixMissing" @react="onReact" @download="doDownload"
         />
 
         <ComposerBar
           :conv-id="active.id" :peer-lang-label="peerLangLabel"
           :channel-configured="channelConfigured" :submit="submitMessage"
           :cap="cap" :submit-media="sendMedia" :submit-location="sendLocation"
+          :submit-contact="sendContacts" :submit-interactive="sendInteractive"
           @done="onSentAny" @error="onSendError"
         />
       </template>

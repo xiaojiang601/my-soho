@@ -13,9 +13,10 @@ import { translateAuto, providerState } from '../services/translate.js';
 import { convView, convLang, findConv, findMsg } from '../services/conversation.js';
 import { ingestInbound } from '../services/inbound.js';
 import { EXT_MIME, kindOfExt, capabilitiesOf, humanSize, KINDS } from '../services/msgTypes.js';
-import { saveMedia, findMedia, mediaAbsPath, publicPath, publicToken } from '../services/media.js';
-import { waSend, waSendTemplate, waSendMedia, waSendLocation, waSendContact, waSendReaction, resolveTemplates, renderTemplate } from '../channels/whatsapp.js';
+import { saveMedia, findMedia, mediaAbsPath, publicPath, publicToken, downloadMetaMedia, downloadRemoteMedia } from '../services/media.js';
+import { waSend, waSendTemplate, waSendMedia, waSendLocation, waSendContact, waSendReaction, waSendInteractive, resolveTemplates, renderTemplate } from '../channels/whatsapp.js';
 import { transcribeMessage, transcribeReady } from '../services/transcribe.js';
+import { resolveFfmpeg, transcodeToOggOpus, looksLikeOggAudio } from '../services/audio.js';
 import { fbSend, fbSendMedia, fbSendLocation, fbSendContact } from '../channels/messenger.js';
 
 /** 外网可访问的基地址：优先用设置里的 webhookBase，其次请求头 */
@@ -135,7 +136,10 @@ export function registerInboxRoutes(app) {
       if (!b64) return fail(res, 400, '缺少媒体（mediaId 或 data）');
       const ext = path.extname(String(b.name || '')).toLowerCase();
       if (!EXT_MIME[ext]) return fail(res, 400, `不支持的文件类型 ${ext || '(无扩展名)'}`);
-      const kind = String(b.kind || kindOfExt(ext));
+      // 类型以扩展名为准（只有贴纸允许复用 .webp/.png 图片格式），避免客户端传错 kind 导致 Meta 拒收
+      const trueKind = kindOfExt(ext);
+      const kind = b.kind === 'sticker' && trueKind === 'image' ? 'sticker' : trueKind;
+      if (!cap[kind]) return fail(res, 400, `${c.channel} 不支持发送${KINDS[kind]?.label || kind}`);
       const buf = Buffer.from(b64, 'base64');
       try {
         m = saveMedia({ buf, name: b.name, mime: EXT_MIME[ext], kind, convId: c.id, origin: 'out' });
@@ -143,8 +147,49 @@ export function registerInboxRoutes(app) {
         return fail(res, 400, err.message);
       }
     }
-    const kind = String(b.kind || m.kind || 'document');
+    const storedKind = String(m.kind || kindOfExt(path.extname(m.name || '').toLowerCase()) || 'document');
+    // 贴纸允许复用图片文件（webp/png），其余以文件实际类型为准
+    const kind = b.kind === 'sticker' && storedKind === 'image' ? 'sticker' : storedKind;
     if (!cap[kind]) return fail(res, 400, `${c.channel} 不支持发送${KINDS[kind]?.label || kind}`);
+
+    // ①.5 音频准备：有 ffmpeg 时统一自动转成 OGG/Opus（语音条必须是 ogg+opus）；
+    //      没有 ffmpeg 时，语音模式只放行已是 OGG 容器的文件，普通音频放行 WhatsApp 原生支持的格式。
+    const wantVoice = !!b.voice && kind === 'audio';
+    // 仅 WhatsApp 需要 OGG/Opus 语音条；Messenger 音频走它自己的格式校验，不做转码
+    if (kind === 'audio' && c.channel === 'whatsapp') {
+      const alreadyOgg = looksLikeOggAudio(m.name, m.mime);
+      const ffmpeg = await resolveFfmpeg();
+      if (ffmpeg) {
+        let audioBuf;
+        try {
+          audioBuf = fs.readFileSync(mediaAbsPath(m));
+        } catch (err) {
+          return fail(res, 400, '读取音频文件失败：' + err.message);
+        }
+        const conv = await transcodeToOggOpus(audioBuf, { voice: wantVoice });
+        if (conv.ok) {
+          try {
+            const base = String(m.name || 'audio').replace(/\.[^.]+$/, '');
+            m = saveMedia({
+              buf: conv.buf, name: `${base}.ogg`, mime: 'audio/ogg', kind: 'audio',
+              convId: c.id, origin: 'out',
+            });
+          } catch (err) {
+            return fail(res, 400, err.message);
+          }
+        } else if (!alreadyOgg) {
+          return fail(res, 400, `音频转码为 OGG/Opus 失败：${conv.error}`);
+        }
+      } else if (!alreadyOgg) {
+        const ext = path.extname(String(m.name || '')).toLowerCase();
+        const sendableAsFile = !wantVoice && ['.mp3', '.m4a', '.aac', '.amr'].includes(ext);
+        if (!sendableAsFile) {
+          return fail(res, 400, wantVoice
+            ? '语音消息需要 OGG/Opus 编码，但服务端没有可用的 ffmpeg 自动转码；可取消「作为语音消息发送」按原格式发，或安装 ffmpeg / 执行 npm install ffmpeg-static'
+            : '该音频需要转成 OGG/Opus 才能发送，但服务端没有可用的 ffmpeg；请安装 ffmpeg 或执行 npm install ffmpeg-static');
+        }
+      }
+    }
 
     // ② caption 翻译
     const rawCap = String(b.caption || '').trim();
@@ -172,7 +217,7 @@ export function registerInboxRoutes(app) {
       result = await waSendMedia({
         to: c.externalId, kind, link, caption: sendCap,
         filename: kind === 'document' ? m.name : undefined,
-        voice: !!b.voice && kind === 'audio',
+        voice: wantVoice,
         cfg: chCfg.whatsapp,
       });
     } else if (c.channel === 'messenger') {
@@ -265,6 +310,94 @@ export function registerInboxRoutes(app) {
     return ok(res, { message: msg, delivered: result.ok, error: result.error || '' });
   }));
 
+  /**
+   * 发交互式菜单（仅 WhatsApp）
+   * body: { body, footer?, buttons?: string[1..3], list?: { button, title?, rows: [{ id?, title, description? }] }, target? }
+   */
+  app.post('/api/inbox/:id/send-interactive', wrap(async (req, res) => {
+    const c = findConv(req.params.id);
+    if (!c) return fail(res, 404, '会话不存在');
+    if (c.channel !== 'whatsapp') return fail(res, 400, '交互式菜单目前只支持 WhatsApp');
+    const b = req.body || {};
+    const bodyRaw = String(b.body || '').trim();
+    if (!bodyRaw) return fail(res, 400, '交互消息正文不能为空');
+    const buttons = (Array.isArray(b.buttons) ? b.buttons : [])
+      .map((x) => String(x || '').trim()).filter(Boolean).slice(0, 3);
+    const list = b.list && typeof b.list === 'object' && Array.isArray(b.list.rows) ? b.list : null;
+
+    // 正文复用发送翻译链路（默认不翻译，按钮/菜单文案由用户按目标语言自行填写）
+    const asked = String(b.target || 'raw');
+    const target = asked === 'raw' ? '' : asked === 'auto' ? convLang(c) : asked;
+    let sendBody = bodyRaw;
+    let translation = null;
+    if (target && !alreadyIn(bodyRaw, target)) {
+      const r = await translateAuto({ text: bodyRaw, target, settings: db().settings, feature: 'translate:send' });
+      if (r.mocked) return fail(res, 400, `翻译服务未配置 Key，没法译成${langLabel(target)}；可把发送语种切到「不翻译」`);
+      if (!r.ok) return fail(res, 502, `译成${langLabel(target)}失败：${r.reason || '翻译服务不可用'}`);
+      sendBody = r.text;
+      translation = {
+        text: r.text, provider: r.provider, mocked: false, target,
+        detected: r.detected || '', detectedLabel: r.detectedLabel || langLabel(r.detected), auto: true, ts: nowISO(),
+      };
+    }
+
+    const result = await waSendInteractive({
+      to: c.externalId, body: sendBody, footer: String(b.footer || '').trim(),
+      buttons, list, cfg: db().settings.channels.whatsapp,
+    });
+
+    const msg = {
+      id: uid('m'), convId: c.id, dir: 'out', kind: 'interactive',
+      text: bodyRaw, lang: detectByScript(bodyRaw) || 'zh', ts: nowISO(),
+      ...(buttons.length ? { buttons } : {}),
+      ...(list ? { list } : {}),
+      ...(String(b.footer || '').trim() ? { footer: String(b.footer).trim() } : {}),
+      status: result.ok ? 'sent' : 'draft',
+      channelMsgId: result.id || '',
+      error: result.ok ? '' : result.error,
+      translation, sentText: sendBody !== bodyRaw ? sendBody : '', sendTarget: target || '',
+      owner: db().owner,
+    };
+    db().messages.push(msg);
+    c.lastAt = msg.ts;
+    touch('message');
+    return ok(res, {
+      message: msg, delivered: result.ok, error: result.error || '',
+      needTemplate: !!result.needTemplate, code: result.code || 0, target,
+    });
+  }));
+
+  /** 重新下载入站媒体（webhook 阶段下载失败时手动重试） */
+  app.post('/api/messages/:id/download-media', wrap(async (req, res) => {
+    const m = findMsg(req.params.id);
+    if (!m) return fail(res, 404, '消息不存在');
+    if (m.mediaId && findMedia(m.mediaId)) return ok(res, { message: m, already: true });
+    if (!m.mediaMetaId && !m.mediaUrl) return fail(res, 400, '这条消息没有可重新下载的媒体来源');
+    const conv = findConv(m.convId);
+    const channel = conv?.channel || 'whatsapp';
+    const cfg = db().settings.channels?.[channel] || {};
+    const r = m.mediaMetaId
+      ? await downloadMetaMedia({ mediaId: m.mediaMetaId, cfg }).catch((e) => ({ ok: false, error: e.message }))
+      : await downloadRemoteMedia({ url: m.mediaUrl, cfg });
+    if (!r.ok || !r.buf?.length) return fail(res, 502, r.error || '媒体下载失败');
+    let rec;
+    try {
+      rec = saveMedia({
+        buf: r.buf, name: m.mediaName || `${m.kind}-${m.id}`, mime: r.mime || m.mediaMime || '',
+        kind: m.kind, convId: m.convId, msgId: m.id, origin: 'in',
+        extra: { ...(m.mediaMetaId ? { metaId: m.mediaMetaId } : { sourceUrl: m.mediaUrl }) },
+      });
+    } catch (err) {
+      return fail(res, 400, err.message);
+    }
+    m.mediaId = rec.id;
+    m.mediaName = rec.name;
+    m.mediaMime = rec.mime;
+    m.mediaSize = rec.size;
+    touch('message');
+    return ok(res, { message: m, media: rec });
+  }));
+
   /** 语音转文字：只处理 kind==='audio' 且有文件本体的消息 */
   app.post('/api/messages/:id/transcribe', wrap(async (req, res) => {
     const r = await transcribeMessage(req.params.id, db().settings, 'transcribe:manual');
@@ -303,10 +436,13 @@ export function registerInboxRoutes(app) {
     if (!EXT_MIME[ext]) return fail(res, 400, `不支持的文件类型 ${ext || '(无扩展名)'}`);
     const b64 = String(b.data || '').replace(/^data:[^;]+;base64,/, '');
     if (!b64) return fail(res, 400, '文件内容为空');
+    // 类型以扩展名为准；只有显式指定 sticker 且文件是图片格式时按贴纸存
+    const trueKind = kindOfExt(ext);
+    const kind = b.kind === 'sticker' && trueKind === 'image' ? 'sticker' : trueKind;
     try {
       const m = saveMedia({
-        buf: Buffer.from(b64, 'base64'), name, mime: EXT_MIME[ext],
-        kind: String(b.kind || kindOfExt(ext)), convId: String(b.convId || ''), origin: 'out',
+        buf: Buffer.from(b64, 'base64'), name, mime: EXT_MIME[ext], kind,
+        convId: String(b.convId || ''), origin: 'out',
       });
       touch('message');
       return ok(res, { ...m, sizeText: humanSize(m.size), url: `/api/media/${m.id}/raw`, publicUrl: publicPath(m) });
@@ -484,7 +620,7 @@ export function registerInboxRoutes(app) {
 
   /**
    * 手动注入一条入站消息（无公网 webhook 时用于联调 / 手工录对话）
-   * 支持 kind：text / image / video / audio / document / location / contact
+   * 支持 kind：text / image / video / audio / document / sticker / location / contact / button / interactive
    */
   app.post('/api/inbox/simulate', wrap(async (req, res) => {
     const b = req.body || {};
@@ -493,6 +629,7 @@ export function registerInboxRoutes(app) {
     const kind = String(b.kind || 'text');
     const text = String(b.text || '').trim();
     if (kind === 'text' && !text) return fail(res, 400, '消息内容为空');
+    if ((kind === 'button' || kind === 'interactive') && !text) return fail(res, 400, '按钮/菜单回复内容为空');
 
     let media = null;
     let location = null;
@@ -503,7 +640,7 @@ export function registerInboxRoutes(app) {
       location = { lat, lng, name: String(b.name || ''), address: String(b.address || '') };
     } else if (kind === 'contact' || kind === 'contacts') {
       contacts = [{ name: String(b.name || '联系人'), phone: String(b.phone || ''), org: String(b.org || '') }];
-    } else if (kind !== 'text') {
+    } else if (['image', 'video', 'audio', 'document', 'sticker'].includes(kind)) {
       // 贴纸也带文件本体（webp/png），不能排除在外
       const b64 = String(b.data || '').replace(/^data:[^;]+;base64,/, '');
       if (b64) {

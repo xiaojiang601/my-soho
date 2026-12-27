@@ -162,6 +162,10 @@ export function parseMessenger(payload) {
 
       // 表情回应 / 送达信息也算 message，要先排掉
       if (msg.is_deleted) { out.push({ ...base, kind: 'system', text: '［对方撤回了一条消息］' }); continue; }
+      if (m.reaction) {
+        out.push({ ...base, kind: 'reaction', text: m.reaction.emoji || '', reactionTo: m.reaction.mid || '' });
+        continue;
+      }
 
       if (msg.quick_reply) {
         out.push({ ...base, kind: 'button', text: msg.text || msg.quick_reply.payload || '', payload: msg.quick_reply.payload || '' });

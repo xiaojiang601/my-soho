@@ -3,7 +3,7 @@
 import { db, touch } from '../db/index.js';
 import { ok, wrap } from '../lib/http.js';
 import { num } from '../lib/money.js';
-import { ensureLlm, PRESETS } from '../services/llm.js';
+import { ensureLlm, PRESETS, normalizeBaseUrl } from '../services/llm.js';
 import { publicState } from '../services/stateView.js';
 
 export function registerSettingsRoutes(app) {
@@ -27,6 +27,7 @@ export function registerSettingsRoutes(app) {
       if (t.transcribe && typeof t.transcribe === 'object') {
         s.translate.transcribe ||= {};
         const tr = t.transcribe;
+        if (tr.provider != null) s.translate.transcribe.provider = String(tr.provider).trim() === 'deepseek' ? 'deepseek' : 'compat';
         if (tr.baseUrl != null) s.translate.transcribe.baseUrl = String(tr.baseUrl).trim();
         if (tr.model != null) s.translate.transcribe.model = String(tr.model).trim();
         if (tr.apiKey != null) s.translate.transcribe.apiKey = String(tr.apiKey).trim();
@@ -62,7 +63,7 @@ export function registerSettingsRoutes(app) {
             L.providers.push(p);
           }
           if (inc.label != null && inc.label !== '') p.label = inc.label;
-          if (inc.baseUrl != null) p.baseUrl = String(inc.baseUrl).trim();
+          if (inc.baseUrl != null) p.baseUrl = normalizeBaseUrl(String(inc.baseUrl).trim(), '/chat/completions');
           if (inc.model != null) p.model = String(inc.model).trim();
           if (typeof inc.enabled === 'boolean') p.enabled = inc.enabled;
           if (typeof inc.apiKey === 'string') p.apiKey = inc.apiKey.trim();

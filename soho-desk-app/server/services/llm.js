@@ -99,6 +99,19 @@ export function activeProvider(settings) {
   return chosenProvider(settings);
 }
 
+/**
+ * 规整 Base URL：用户常把完整接口地址贴进来（如 https://xxx/v1/chat/completions），
+ * 这里去掉尾部已包含的 endpoint，避免再拼一次变成 /chat/completions/chat/completions。
+ */
+export function normalizeBaseUrl(raw, suffix = '') {
+  let u = String(raw || '').trim().replace(/\/+$/, '');
+  const s = String(suffix || '').replace(/\/+$/, '');
+  if (s && u.toLowerCase().endsWith(s.toLowerCase())) {
+    u = u.slice(0, -s.length).replace(/\/+$/, '');
+  }
+  return u;
+}
+
 /** 单次调用：每个供应商的网络请求独立记录，失败也不吞掉。 */
 async function callOnce(p, { messages, temperature, maxTokens, feature = 'chat' }) {
   const ctrl = new AbortController();
@@ -106,7 +119,7 @@ async function callOnce(p, { messages, temperature, maxTokens, feature = 'chat' 
   const started = Date.now();
   const audit = { feature, providerId: p.id, vendor: p.vendor, providerLabel: p.label, model: p.model };
   try {
-    const url = String(p.baseUrl).trim().replace(/\/+$/, '') + '/chat/completions';
+    const url = normalizeBaseUrl(p.baseUrl, '/chat/completions') + '/chat/completions';
     const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${p.apiKey}` };
     if (/openrouter\.ai/i.test(url)) headers['X-Title'] = 'SOHO Trade Desk';
     const res = await fetch(url, {

@@ -12,7 +12,7 @@ import { db, uid, nowISO, touch } from '../db/index.js';
 import { detectByScript, langLabel } from './lang.js';
 import { translateAuto, providerState } from './translate.js';
 import { convView } from './conversation.js';
-import { saveMedia, downloadMetaMedia } from './media.js';
+import { saveMedia, downloadMetaMedia, downloadRemoteMedia } from './media.js';
 import { kindOfMime } from './msgTypes.js';
 
 /** 已在库中的同类消息（幂等判断） */
@@ -39,7 +39,7 @@ function textOf({ kind, text, caption, location, contacts, name }) {
   if (text) return text;
   if (caption) return caption;
   if (kind === 'location' && location) {
-    return `📍 ${location.name || '位置'}${location.address ? ' · ' + location.address : ''}`
+    return `📍 ${location.isLive ? '实时位置' : (location.name || '位置')}${location.address ? ' · ' + location.address : ''}`
       + `\n${location.lat ?? ''},${location.lng ?? ''}`;
   }
   if ((kind === 'contact' || kind === 'contacts') && contacts?.length) {
@@ -111,7 +111,7 @@ export async function ingestInbound({
 
   const msgId = uid('m');
 
-  // ② 媒体落盘（下载失败不丢消息：留下原 id，管理员可点「重新下载」）
+  // ② 媒体落盘（下载失败不丢消息：留下原 id / url，之后可在界面上点「重新下载」）
   let mediaRec = null;
   if (media) {
     if (media.buf && media.buf.length) {
@@ -127,25 +127,29 @@ export async function ingestInbound({
       } catch (err) {
         console.warn('[inbound] 媒体落盘失败', err.message);
       }
-    } else if (media.metaId) {
-      // 没随 webhook 带二进制：异步补下载（WhatsApp 的 webhook 只给 id）
+    } else if (media.metaId || media.url) {
+      // 没随 webhook 带二进制：
+      // - WhatsApp 只给 media id，走 Graph API 两步下载
+      // - Messenger 只给附件 url，直接公网下载
       const cfg = db().settings.channels?.[channel] || {};
-      const r = await downloadMetaMedia({ mediaId: media.metaId, cfg }).catch((e) => ({ ok: false, error: e.message }));
+      const r = media.metaId
+        ? await downloadMetaMedia({ mediaId: media.metaId, cfg }).catch((e) => ({ ok: false, error: e.message }))
+        : await downloadRemoteMedia({ url: media.url, cfg });
       if (r.ok && r.buf?.length) {
         try {
           mediaRec = saveMedia({
             buf: r.buf,
             name: media.name || `${kind}-${msgId}`,
             mime: r.mime || media.mime || '',
-            kind: media.kind || kindOfMime(r.mime),
+            kind: media.kind || kindOfMime(r.mime || media.mime),
             convId: conv.id, msgId, origin: 'in',
-            extra: { metaId: media.metaId },
+            extra: { ...(media.metaId ? { metaId: media.metaId } : { sourceUrl: media.url }) },
           });
         } catch (err) {
           console.warn('[inbound] 媒体落盘失败', err.message);
         }
       } else {
-        console.warn('[inbound] 媒体下载失败', media.metaId, r.error);
+        console.warn('[inbound] 媒体下载失败', media.metaId || media.url, r.error);
       }
     }
   }
@@ -161,6 +165,7 @@ export async function ingestInbound({
     ts: at, status: 'received', channelMsgId: channelMsgId || '',
     mediaId: mediaRec ? mediaRec.id : '',
     mediaMetaId: media?.metaId || '',
+    mediaUrl: media?.url || '',
     mediaName: mediaRec ? mediaRec.name : (media?.name || ''),
     mediaMime: mediaRec ? mediaRec.mime : (media?.mime || ''),
     mediaSize: mediaRec ? mediaRec.size : 0,

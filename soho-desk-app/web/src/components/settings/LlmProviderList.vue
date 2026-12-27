@@ -27,9 +27,14 @@ function syncLlm() {
   llmTests.value = {};
 }
 
+/** Base URL 规整：去掉尾部 /chat/completions 与多余斜杠，避免接口地址被拼两遍 */
+function cleanBaseUrl(u) {
+  return String(u || '').trim().replace(/\/+$/, '').replace(/\/chat\/completions$/i, '').replace(/\/+$/, '');
+}
+
 async function saveLlm(silent) {
   const providers = llmRows.value.map((r) => {
-    const o = { id: r.id, label: r.label, baseUrl: r.baseUrl, model: r.model, enabled: r.enabled };
+    const o = { id: r.id, label: r.label, baseUrl: cleanBaseUrl(r.baseUrl), model: r.model, enabled: r.enabled };
     if (r.keyInput) o.apiKey = r.keyInput;
     return o;
   });
@@ -52,9 +57,12 @@ async function pickLlm(row) {
 
 async function testLlm(row) {
   llmTests.value = { ...llmTests.value, [row.id]: { pending: true } };
-  if (row.keyInput) {
-    const okSaved = await saveLlm(true);
-    if (!okSaved) return;
+  // 测试前先把当前页面上的改动（Base URL / 模型 / Key）保存下来，
+  // 否则改了地址直接点测试，测的还是数据库里的旧配置
+  const okSaved = await saveLlm(true);
+  if (!okSaved) {
+    llmTests.value = { ...llmTests.value, [row.id]: { ok: false, reason: '配置保存失败，未执行测试' } };
+    return;
   }
   try {
     const r = await testLlmProvider(row.id);
@@ -110,7 +118,11 @@ async function removeLlm(row) {
       </div>
 
       <div class="f3">
-        <div class="field"><label>Base URL</label><el-input v-model="row.baseUrl" placeholder="https://api.deepseek.com/v1" /></div>
+        <div class="field">
+          <label>Base URL</label>
+          <el-input v-model="row.baseUrl" placeholder="https://api.deepseek.com/v1" />
+          <div class="tiny" style="margin-top:3px">填到 /v1 即可，不要带 /chat/completions</div>
+        </div>
         <div class="field"><label>模型</label><el-input v-model="row.model" placeholder="deepseek-chat" /></div>
         <div class="field">
           <label>API Key {{ row.hasKey ? '（已保存，留空不改）' : '' }}</label>
@@ -128,6 +140,8 @@ async function removeLlm(row) {
         <template v-else>
           连接失败 · {{ llmTests[row.id].reason }}
           <span v-if="llmTests[row.id].status === 402" class="tiny">（余额不足，需在该平台充值）</span>
+          <span v-else-if="llmTests[row.id].status === 404" class="tiny">（404 多为 Base URL / 模型名不对：Base URL 填到 /v1 即可，不要带 /chat/completions，模型名按平台文档填写）</span>
+          <span v-else-if="llmTests[row.id].status === 401" class="tiny">（Key 无效或不属于该平台）</span>
         </template>
       </div>
     </div>

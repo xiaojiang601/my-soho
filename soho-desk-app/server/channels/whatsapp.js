@@ -305,8 +305,8 @@ export async function waSendContact({ to, contacts = [], cfg }) {
         messaging_product: 'whatsapp',
         recipient_type: 'individual',
         to,
-        // 超过 1 个联系人要用 contacts 类型，单个用 contact
-        type: list.length > 1 ? 'contacts' : 'contact',
+        // WhatsApp Cloud API 只有复数类型 contacts，单个联系人也必须用 contacts
+        type: 'contacts',
         contacts: list.map((c) => ({
           name: { formatted_name: c.name || String(c.phone || ''), first_name: (c.name || '').split(/\s+/)[0] || c.name || '' },
           phones: c.phone ? [{ phone: String(c.phone).replace(/[^\d+]/g, ''), type: 'CELL' }] : undefined,
@@ -317,6 +317,92 @@ export async function waSendContact({ to, contacts = [], cfg }) {
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
       return { ok: false, error: json?.error?.message || `HTTP ${res.status}`, raw: json, code: json?.error?.code };
+    }
+    return { ok: true, id: json?.messages?.[0]?.id || '' };
+  } catch (err) {
+    return { ok: false, error: '网络错误：' + err.message };
+  }
+}
+
+/**
+ * 发交互式消息（按钮 / 列表菜单）
+ * - buttons：2–3 个快速回复按钮，每个标题 ≤ 20 字符
+ * - list：{ button, title?, rows: [{ id?, title, description? }] }，最多 10 行
+ */
+export async function waSendInteractive({ to, body, footer = '', buttons = [], list = null, cfg }) {
+  if (!waConfigured(cfg)) {
+    return { ok: false, error: 'WhatsApp 未配置：缺少 phoneNumberId 或 accessToken' };
+  }
+  const text = String(body || '').trim();
+  if (!text) return { ok: false, error: '交互消息的正文不能为空' };
+  const btnTitles = (Array.isArray(buttons) ? buttons : []).map((b) => String(b || '').trim()).filter(Boolean);
+  const rows = Array.isArray(list?.rows)
+    ? list.rows.filter((r) => r && String(r.title || '').trim())
+    : [];
+
+  let interactive;
+  if (rows.length) {
+    if (rows.length > 10) return { ok: false, error: '列表菜单最多 10 行' };
+    const bad = rows.find((r) => String(r.title).length > 24 || String(r.description || '').length > 72);
+    if (bad) return { ok: false, error: '列表行标题需 ≤ 24 字符、说明需 ≤ 72 字符' };
+    const listButton = String(list.button || 'Menu').slice(0, 20);
+    interactive = {
+      type: 'list',
+      body: { text },
+      action: {
+        button: listButton,
+        sections: [{
+          title: String(list.title || 'Options').slice(0, 24),
+          rows: rows.map((r, i) => ({
+            id: String(r.id || `row_${i + 1}`).slice(0, 200),
+            title: String(r.title).trim(),
+            ...(r.description ? { description: String(r.description) } : {}),
+          })),
+        }],
+      },
+    };
+  } else {
+    if (btnTitles.length < 1 || btnTitles.length > 3) {
+      return { ok: false, error: '按钮数量需为 1–3 个' };
+    }
+    const tooLong = btnTitles.find((t) => t.length > 20);
+    if (tooLong) return { ok: false, error: `按钮标题需 ≤ 20 字符：「${tooLong}」超长` };
+    interactive = {
+      type: 'button',
+      body: { text },
+      action: {
+        buttons: btnTitles.map((title, i) => ({
+          type: 'reply',
+          reply: { id: `btn_${i + 1}`, title },
+        })),
+      },
+    };
+  }
+  if (footer) interactive.footer = { text: String(footer).slice(0, 60) };
+
+  const version = cfg.apiVersion || 'v21.0';
+  const url = `https://graph.facebook.com/${version}/${cfg.phoneNumberId}/messages`;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.accessToken}` },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to,
+        type: 'interactive',
+        interactive,
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const code = json?.error?.code;
+      const msg = json?.error?.message || `HTTP ${res.status}`;
+      const windowClosed = code === 131047 || code === 470 || code === 131026;
+      const hint = windowClosed
+        ? '（客户最后一次发言已超过 24 小时，普通消息发不出去，需改用已审核的模板消息）'
+        : '';
+      return { ok: false, error: msg + hint, raw: json, code, needTemplate: windowClosed };
     }
     return { ok: true, id: json?.messages?.[0]?.id || '' };
   } catch (err) {
@@ -427,7 +513,7 @@ export function parseWhatsApp(payload) {
             caption: m.caption || '',
             media: { metaId: m.id, mime: m.mime_type || '', name: m.filename || 'document', kind: 'document' },
           });
-        } else if (t === 'location') {
+        } else if (t === 'location' || t === 'live_location') {
           const l = msg.location || {};
           out.push({
             ...base,
@@ -435,7 +521,7 @@ export function parseWhatsApp(payload) {
             text: '',
             location: {
               lat: l.latitude, lng: l.longitude, name: l.name || '', address: l.address || '',
-              url: l.url || '', isLive: t === 'live_location',
+              url: l.url || '', isLive: t === 'live_location' || !!l.live || !!l.is_live,
             },
           });
         } else if (t === 'contacts') {
@@ -450,13 +536,25 @@ export function parseWhatsApp(payload) {
         } else if (t === 'interactive') {
           const ir = msg.interactive || {};
           const reply = ir.button_reply || ir.list_reply || {};
-          out.push({
-            ...base,
-            kind: 'interactive',
-            text: reply.title || '',
-            payload: reply.id || '',
-            caption: ir.type || '',
-          });
+          // 新版交互：Flow 提交（nfm_reply）与流程回复，取不到 title 时退回 response_json/正文里的有效文本
+          let text = reply.title || '';
+          let payload = reply.id || '';
+          let caption = ir.type || '';
+          if (!text && ir.nfm_reply) {
+            const body = String(ir.nfm_reply.response_json || '');
+            try {
+              const obj = JSON.parse(body);
+              text = obj?.title || obj?.text || obj?.response || body;
+            } catch { text = body; }
+            payload = ir.nfm_reply.name || '';
+            caption = 'nfm_reply';
+          } else if (!text && ir.flow_response) {
+            const fr = ir.flow_response;
+            text = fr.body || fr.name || '［Flow 回复］';
+            payload = fr.response_json || '';
+            caption = 'flow_response';
+          }
+          out.push({ ...base, kind: 'interactive', text: text || '［菜单选择］', payload, caption });
         } else if (t === 'reaction') {
           out.push({
             ...base,

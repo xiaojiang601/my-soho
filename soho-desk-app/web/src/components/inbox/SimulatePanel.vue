@@ -13,12 +13,14 @@ const emit = defineEmits(['done']);
 const KINDS = [
   { value: 'text', label: '文本' },
   { value: 'image', label: '图片' },
+  { value: 'video', label: '视频' },
   { value: 'audio', label: '语音' },
   { value: 'document', label: '文件' },
-  { value: 'video', label: '视频' },
   { value: 'sticker', label: '贴纸' },
   { value: 'location', label: '位置' },
   { value: 'contact', label: '名片' },
+  { value: 'button', label: '按钮回复' },
+  { value: 'interactive', label: '菜单选择' },
 ];
 
 const form = ref({
@@ -28,7 +30,7 @@ const form = ref({
 });
 const busy = ref(false);
 
-const isText = computed(() => form.value.kind === 'text');
+const isText = computed(() => ['text', 'button', 'interactive'].includes(form.value.kind));
 const isPlace = computed(() => form.value.kind === 'location');
 const isContact = computed(() => form.value.kind === 'contact');
 const isMedia = computed(() => ['image', 'audio', 'document', 'video', 'sticker'].includes(form.value.kind));

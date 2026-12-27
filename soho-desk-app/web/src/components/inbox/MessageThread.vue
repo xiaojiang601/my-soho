@@ -21,7 +21,7 @@ const props = defineProps({
   /** 当前渠道是否支持给消息打表情（仅 WhatsApp） */
   canReact: { type: Boolean, default: false },
 });
-const emit = defineEmits(['translate', 'fix', 'react']);
+const emit = defineEmits(['translate', 'fix', 'react', 'download']);
 
 const bodyEl = ref(null);
 const lightbox = ref(null);
@@ -46,6 +46,9 @@ const KIND_LABEL = {
 
 /** 有媒体文件本体（能预览）的判定 */
 const hasMedia = (m) => !!m.mediaId;
+/** 媒体没下载下来但还留着来源（Meta media id / 公网 url），可以手动重试下载 */
+const canRedownload = (m) => !hasMedia(m) && !!(m.mediaMetaId || m.mediaUrl)
+  && ['image', 'video', 'audio', 'document', 'sticker'].includes(m.kind);
 
 function srcOf(m) { return mediaUrl(m.mediaId); }
 
@@ -292,8 +295,8 @@ const reactFor = computed(() => (m) => (props.canReact && m.dir === 'in' && m.ch
 
           <!-- 视频 -->
           <template v-else-if="m.kind === 'video'">
-            <video v-if="hasMedia(m)" class="media-video" :src="srcOf(m)" controls preload="metadata"></video>
-            <div v-else class="media-miss">［视频］暂时取不到文件</div>
+            <video v-if="hasMedia(m)" class="media-video" :src="srcOf(m)" controls playsinline preload="metadata"></video>
+            <div v-else class="media-miss">［视频］暂时取不到文件{{ canRedownload(m) ? '，可点下方重新下载' : '' }}</div>
             <div v-if="m.caption" class="cap">{{ m.caption }}</div>
           </template>
 
@@ -375,7 +378,7 @@ const reactFor = computed(() => (m) => (props.canReact && m.dir === 'in' && m.ch
             <a class="loc-card" :href="mapLink(m.location)" target="_blank" rel="noopener">
               <span class="loc-ico">📍</span>
               <span class="fc-main">
-                <span class="fc-name">{{ m.location.name || '共享位置' }}</span>
+                <span class="fc-name">{{ m.location.name || (m.location.isLive ? '实时位置' : '共享位置') }}<span v-if="m.location.isLive" class="ktag" style="margin-left:6px">实时</span></span>
                 <span class="fc-size">{{ m.location.address || '' }}</span>
                 <span class="fc-size mono">{{ m.location.lat }}, {{ m.location.lng }}</span>
               </span>
@@ -394,6 +397,21 @@ const reactFor = computed(() => (m) => (props.canReact && m.dir === 'in' && m.ch
                 </span>
               </div>
             </div>
+          </template>
+
+          <!-- 我方发出的交互菜单（按钮 / 列表） -->
+          <template v-else-if="m.kind === 'interactive' && (m.buttons?.length || m.list)">
+            <div class="body-text">{{ m.text }}</div>
+            <div v-if="m.buttons?.length" class="it-btns">
+              <span v-for="(b, i) in m.buttons" :key="i" class="it-btn">{{ b }}</span>
+            </div>
+            <div v-else-if="m.list" class="it-list">
+              <div v-for="(r, i) in (m.list.rows || [])" :key="i" class="it-row">
+                <b>{{ r.title }}</b><span v-if="r.description" class="tiny"> — {{ r.description }}</span>
+              </div>
+              <div v-if="m.list.button" class="tiny" style="margin-top:4px">菜单按钮：{{ m.list.button }}</div>
+            </div>
+            <div v-if="m.footer" class="tiny" style="margin-top:4px">{{ m.footer }}</div>
           </template>
 
           <!-- 文本 / 按钮回复 / 交互回复 / 表情 / 订单 / 未支持类型 -->
@@ -424,6 +442,7 @@ const reactFor = computed(() => (m) => (props.canReact && m.dir === 'in' && m.ch
           <button v-if="m.translation?.mocked || m.translationError" class="tbtn" @click="emit('translate', m)">
             重新翻译
           </button>
+          <button v-if="canRedownload(m)" class="tbtn" @click="emit('download', m)">重新下载媒体</button>
           <button v-if="reactFor(m)" class="tbtn react-btn" title="回一个表情" @click="emit('react', m)">😊</button>
         </div>
       </div>
@@ -437,20 +456,26 @@ const reactFor = computed(() => (m) => (props.canReact && m.dir === 'in' && m.ch
 .sys-line{ text-align:center; font-size:12px; color:var(--mut); padding:6px 0 }
 .ktag{ display:inline-block; font-size:11px; line-height:16px; padding:0 6px; border-radius:4px;
   background:#eef3f9; color:#476a8d; margin-right:6px }
-.body-text{ white-space:pre-wrap; word-break:break-word }
+.body-text{ white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere }
 
-.media-img{ max-width:280px; border-radius:8px; overflow:hidden; background:var(--el-fill-color-light) }
+.media-img{ max-width:min(280px,100%); border-radius:8px; overflow:hidden; background:var(--el-fill-color-light) }
 .media-img .el-image{ width:100%; height:auto; display:block }
 .media-img :deep(img){ max-height:320px; object-fit:cover }
 .media-img.sticker{ max-width:150px; background:transparent }
-.media-miss{ font-size:12.5px; color:var(--mut); padding:4px 0 }
-.media-video{ max-width:320px; width:100%; border-radius:8px; display:block }
+.media-miss{ font-size:12.5px; color:var(--mut); padding:4px 0; overflow-wrap:anywhere }
+.media-video{ max-width:min(320px,100%); width:100%; border-radius:8px; display:block }
+.it-btns{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px }
+.it-btn{ font-size:12px; padding:3px 10px; border-radius:8px; border:1px solid var(--el-color-primary,#2f6db5);
+  color:var(--el-color-primary,#2f6db5); background:#fff; white-space:nowrap }
+.it-list{ margin-top:6px; border-top:1px dashed var(--bd); padding-top:6px; display:flex; flex-direction:column; gap:4px }
+.it-row{ font-size:12.5px; overflow-wrap:anywhere }
 
 /* ---- 语音播放器：进度可拖 / 可键盘定位 / 悬停看时间 ---- */
-.voice-wrap{ display:flex; flex-direction:column; gap:6px; width:max-content; max-width:100% }
+/* 宽度跟随气泡并限制在 320px 内，窄屏时整体收缩，避免把转写文字撑出气泡 */
+.voice-wrap{ display:flex; flex-direction:column; gap:6px; width:100%; max-width:320px; min-width:0; box-sizing:border-box }
 .voice-card{
   display:flex; align-items:center; gap:10px;
-  min-width:248px; max-width:320px; padding:9px 12px;
+  width:100%; min-width:0; max-width:320px; box-sizing:border-box; padding:9px 12px;
   background:#fff; border:1px solid #e4e8ee; border-radius:16px; border-bottom-right-radius:6px;
   box-shadow:0 1px 3px rgba(18,28,45,.06); transition:box-shadow .15s;
 }
@@ -473,8 +498,8 @@ const reactFor = computed(() => (m) => (props.canReact && m.dir === 'in' && m.ch
 @keyframes vc-spin{ to{ transform:rotate(360deg) } }
 .vc-mid{ flex:1; min-width:0; position:relative; cursor:pointer; touch-action:none; outline:none }
 .vc-mid:focus-visible{ box-shadow:0 0 0 2px rgba(47,109,181,.35); border-radius:6px }
-.vc-bars{ position:relative; display:flex; align-items:center; gap:2px; height:28px }
-.vc-bar{ width:3px; border-radius:2px; background:#cdd6e0; flex:0 0 3px; transition:background .15s }
+.vc-bars{ position:relative; display:flex; align-items:center; gap:2px; height:28px; min-width:0; overflow:hidden }
+.vc-bar{ width:3px; border-radius:2px; background:#cdd6e0; flex:0 1 3px; min-width:2px; transition:background .15s }
 .msg.out .vc-bar{ background:#bcdcc9 }
 .vc-bar.lit{ background:#5b7fa6 }
 .msg.out .vc-bar.lit{ background:#1f8f4f }
@@ -499,12 +524,13 @@ const reactFor = computed(() => (m) => (props.canReact && m.dir === 'in' && m.ch
 .vc-error{ font-size:11.5px; color:var(--dan) }
 .vc-text{
   display:flex; align-items:flex-start; gap:6px; font-size:12.5px; line-height:1.5;
+  width:100%; max-width:100%; min-width:0; box-sizing:border-box;
   background:#f4f8fb; border:1px solid #e3ecf4; border-radius:10px; padding:7px 9px; cursor:pointer;
   transition:background .15s;
 }
 .vc-text:hover,.vc-text.open{ background:#eef4fa }
 .vc-text .tag{ flex:0 0 auto; font-size:10.5px; padding:0 5px; border-radius:4px; background:#e0ecf7; color:#3a6a99; margin-top:1px }
-.vc-text-body{ flex:1; min-width:0 }
+.vc-text-body{ flex:1; min-width:0; word-break:break-word; overflow-wrap:anywhere }
 .vc-text-body.clamp{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
 .vc-text-hint{ flex:0 0 auto; font-size:11px; color:var(--mut); margin-top:1px }
 .vc-tr{ align-self:flex-start; border:0; background:none; color:#2f6db5; cursor:pointer; font-size:12px; padding:0 2px }
@@ -515,7 +541,7 @@ const reactFor = computed(() => (m) => (props.canReact && m.dir === 'in' && m.ch
 .vc-tr:disabled{ opacity:.65; cursor:default }
 .cap{ margin-top:6px }
 
-.file-card,.loc-card{ display:flex; align-items:center; gap:10px; min-width:200px; max-width:300px;
+.file-card,.loc-card{ display:flex; align-items:center; gap:10px; width:100%; min-width:0; max-width:min(300px,100%);
   text-decoration:none; color:inherit; padding:4px 0 }
 .file-card:hover,.loc-card:hover{ opacity:.82 }
 .fc-ico,.loc-ico{ font-size:20px; line-height:1 }

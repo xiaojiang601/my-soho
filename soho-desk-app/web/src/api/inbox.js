@@ -37,6 +37,11 @@ export const sendLocationMessage = (convId, loc) => http.post(`/inbox/${convId}/
 
 export const sendContactMessage = (convId, contacts) => http.post(`/inbox/${convId}/send-contact`, { contacts });
 
+export const sendInteractiveMessage = (convId, p) => http.post(`/inbox/${convId}/send-interactive`, p);
+
+/** 重新下载某条消息的媒体（webhook 阶段下载失败时重试） */
+export const redownloadMedia = (msgId) => http.post(`/messages/${msgId}/download-media`, {});
+
 export const reactToMessage = (msgId, emoji) => http.post(`/messages/${msgId}/reaction`, { emoji });
 
 /** 语音转文字 */

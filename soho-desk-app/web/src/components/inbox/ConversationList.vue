@@ -33,8 +33,8 @@ const shown = computed(() => props.conversations.filter((c) => {
       <el-button size="small" @click="showSim = !showSim">模拟入站</el-button>
     </div>
     <div class="conv-filter">
-      <el-input v-model="kw" placeholder="搜索客户 / 号码" clearable style="margin-bottom:6px" />
-      <el-select v-model="chFilter" style="width:100%">
+      <el-input v-model="kw" placeholder="搜索客户 / 号码" clearable class="cf-input" />
+      <el-select v-model="chFilter" class="cf-select">
         <el-option label="全部" value="全部" />
         <el-option label="WhatsApp" value="whatsapp" />
         <el-option label="Messenger" value="messenger" />
@@ -60,3 +60,10 @@ const shown = computed(() => props.conversations.filter((c) => {
     <div v-if="!shown.length" class="empty"><b>暂无会话</b>渠道消息到达后会自动出现在这里</div>
   </div>
 </template>
+
+<style scoped>
+/* 搜索框 + 渠道筛选放在同一行，避免占用会话列表的纵向空间 */
+.conv-filter{ display:flex; align-items:center; gap:6px }
+.cf-input{ flex:1 1 auto; min-width:0 }
+.cf-select{ flex:0 0 108px; width:108px }
+</style>

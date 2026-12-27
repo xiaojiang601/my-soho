@@ -23,6 +23,7 @@ export const KINDS = {
   interactive: { label: '交互回复', icon: 'click' },
   reaction: { label: '表情回应', icon: 'emoji' },
   order: { label: '订单', icon: 'cart' },
+  template: { label: '模板消息', icon: 'doc' },
   system: { label: '系统提示', icon: 'info' },
   unsupported: { label: '暂不支持的类型', icon: 'help' },
 };
@@ -60,6 +61,8 @@ export const EXT_MIME = {
   '.aac': 'audio/aac',
   '.amr': 'audio/amr',
   '.wav': 'audio/wav',
+  '.webm': 'audio/webm',
+  '.weba': 'audio/webm',
   '.pdf': 'application/pdf',
   '.doc': 'application/msword',
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -73,8 +76,31 @@ export const EXT_MIME = {
 };
 
 const IMAGE_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];
-const AUDIO_EXT = ['.mp3', '.ogg', '.oga', '.opus', '.m4a', '.aac', '.amr', '.wav'];
+const AUDIO_EXT = ['.mp3', '.ogg', '.oga', '.opus', '.m4a', '.aac', '.amr', '.wav', '.webm', '.weba'];
 const VIDEO_EXT = ['.mp4', '.3gp', '.mov'];
+
+/** MIME → 常用扩展名（入站媒体 Meta 不总给 filename，落盘时补上扩展名） */
+export const MIME_EXT = {
+  'image/jpeg': '.jpg', 'image/jpg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif',
+  'video/mp4': '.mp4', 'video/3gpp': '.3gp', 'video/quicktime': '.mov',
+  'audio/mpeg': '.mp3', 'audio/ogg': '.ogg', 'audio/opus': '.opus', 'audio/mp4': '.m4a',
+  'audio/aac': '.aac', 'audio/amr': '.amr', 'audio/wav': '.wav', 'audio/x-wav': '.wav',
+  'audio/webm': '.webm',
+  'application/pdf': '.pdf', 'text/csv': '.csv', 'text/plain': '.txt', 'application/zip': '.zip',
+};
+
+/** 按 MIME 取扩展名（带 ;codecs=... 也能匹配） */
+export function extOfMime(mime) {
+  const base = String(mime || '').toLowerCase().split(';')[0].trim();
+  if (MIME_EXT[base]) return MIME_EXT[base];
+  const sub = base.split('/')[1] || '';
+  return sub ? `.${sub.replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin'}` : '';
+}
+
+/** 文件大小上限（字节） */
+export function maxBytesOf(kind) {
+  return MAX_BYTES[kind] || MAX_BYTES.document;
+}
 
 /** 按 MIME 推断 kind（入站媒体下载后 Meta 不总给 filename，只能靠 mime） */
 export function kindOfMime(mime) {
@@ -109,6 +135,7 @@ export function capabilitiesOf(channel) {
     sticker: false,
     reaction: false,
     caption: false,
+    interactive: false,
     windowHours: 0,
   };
   if (channel === 'whatsapp') {
@@ -125,8 +152,9 @@ export function capabilitiesOf(channel) {
       sticker: true,
       reaction: true,
       caption: true,
+      interactive: true,
       windowHours: 24,
-      note: '文本/媒体/位置在客户最后发言后 24 小时内可发；超出窗口只能用已审核的模板消息唤回。',
+      note: '文本/媒体/位置/名片/交互按钮在客户最后发言后 24 小时内可发；超出窗口只能用已审核的模板消息唤回。',
     };
   }
   if (channel === 'messenger') {

@@ -13,7 +13,8 @@ import {
   sendTemplateMessage, translateMessage as apiTranslateMessage,
   retranslateMessages, linkConversationCustomer, simulateInbound as apiSimulate,
   fetchCapabilities, uploadInboxMedia, sendMediaMessage,
-  sendLocationMessage, sendContactMessage, reactToMessage,
+  sendLocationMessage, sendContactMessage, sendInteractiveMessage,
+  reactToMessage, redownloadMedia,
 } from '../api/inbox.js';
 import { fetchTodos, fetchTodoBadge, fetchNotify } from '../api/todos.js';
 import { auth } from './auth.js';
@@ -154,6 +155,22 @@ export async function sendContacts(contacts) {
   store.thread.push(res.message);
   await loadInbox();
   return res;
+}
+
+export async function sendInteractive(payload) {
+  if (!store.activeConvId) throw new Error('未选择会话');
+  const res = await sendInteractiveMessage(store.activeConvId, payload);
+  store.thread.push(res.message);
+  await loadInbox();
+  return res;
+}
+
+/** 重试下载某条消息的媒体，成功后替换本地消息记录 */
+export async function redownloadMessageMedia(msgId) {
+  const data = await redownloadMedia(msgId);
+  const idx = store.thread.findIndex((m) => m.id === msgId);
+  if (idx >= 0) store.thread[idx] = data.message;
+  return data;
 }
 
 export async function reactMessage(msgId, emoji) {

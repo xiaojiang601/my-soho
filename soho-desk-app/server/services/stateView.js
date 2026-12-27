@@ -7,6 +7,7 @@ import path from 'node:path';
 import { db } from '../db/index.js';
 import { PORT } from '../config.js';
 import { providerState, TARGETS } from './translate.js';
+import { transcribeCfg } from './transcribe.js';
 import { ensureLlm, isConfigured, PRESETS } from './llm.js';
 import { resolveTemplates, waConfigured } from '../channels/whatsapp.js';
 import { fbConfigured } from '../channels/messenger.js';
@@ -33,10 +34,19 @@ export function publicState() {
         target: s.translate.target,
         auto: s.translate.auto,
         // 只暴露开关和是否已配置，不发出 API Key。
-        transcribe: {
-          auto: s.translate.transcribe?.auto === true,
-          hasKey: !!s.translate.transcribe?.apiKey,
-        },
+        transcribe: (() => {
+          const c = transcribeCfg(s);
+          const own = !!s.translate.transcribe?.apiKey;
+          return {
+            auto: c.auto,
+            provider: c.provider,
+            baseUrl: s.translate.transcribe?.baseUrl || '',
+            model: s.translate.transcribe?.model || '',
+            hasKey: !!c.apiKey,
+            hasOwnKey: own,
+            usingPoolKey: !own && !!c.apiKey,
+          };
+        })(),
         configured: tr.configured,
         label: tr.label,
         targets: TARGETS,
