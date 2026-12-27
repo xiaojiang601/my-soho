@@ -1,0 +1,21 @@
+{
+  "name": "huanyu-website",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "nuxt dev --host 127.0.0.1 --port 13008",
+    "build": "nuxt build",
+    "start": "node start.mjs",
+    "typecheck": "nuxt typecheck"
+  },
+  "dependencies": {
+    "@nuxtjs/tailwindcss": "6.14.0",
+    "huanyu-markdown": "file:../huanyu-markdown",
+    "nuxt": "3.20.2",
+    "vue": "3.5.48"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vue-tsc": "2.2.12"
+  }
+}
