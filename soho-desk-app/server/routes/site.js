@@ -2,6 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {fail,ok} from '../lib/http.js';
 import {db} from '../db/index.js';
 import {ensureAuth} from '../auth/password.js';
+import {SITE_API_BASE,SITE_DESK_KEY} from '../config.js';
 
 const routes = /^(?:search-report|templates|entries|languages|logs|inquiries(?:\/[\w-]+)?|files(?:\/[\w-]+)?|(?:archive|history)\/[\w-]+|(?:draft|workflow)\/[\w-]+\/[\w-]+|ai(?:\/jobs|\/(?:test|retry)\/[^/]+)?)$/;
 export function registerSite(app) {
@@ -11,7 +12,7 @@ export function registerSite(app) {
     const auth = ensureAuth(db().settings);
     if (req.user !== auth.username || auth.defaultPassword) return fail(res,403,'请先在工作台设置中修改默认密码，再管理独立站');
     try {
-      const key = await readFile(new URL('../../site-platform/.env.desk-key',import.meta.url),'utf8');
+      const key = SITE_DESK_KEY || await readFile(new URL('../../site-platform/.env.desk-key',import.meta.url),'utf8');
       const headers = {'x-desk-key':key};
       let body;
       if (req.method === 'POST') {
@@ -24,7 +25,7 @@ export function registerSite(app) {
         }
       }
       const isFiles = path === 'files' || path.startsWith('files/');
-      const response = await fetch('http://127.0.0.1:14008/api/v1/admin/'+path,{
+      const response = await fetch(SITE_API_BASE+'/admin/'+path,{
         method:req.method,headers,body,duplex:'half',redirect:'error',signal:AbortSignal.timeout(isFiles ? 120000 : 30000)
       });
       if (!response.ok) {

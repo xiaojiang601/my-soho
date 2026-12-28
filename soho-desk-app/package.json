@@ -6,6 +6,7 @@
   "description": "SOHO 外贸工作台：客户跟进 / PI 收汇 / 报价汇率 / 多渠道收件箱（WhatsApp + Messenger + 实时翻译）",
   "scripts": {
     "dev": "node scripts/dev.js",
+    "dev:all": "node scripts/dev-all.js",
     "dev:server": "node server/index.js",
     "dev:web": "vite --config web/vite.config.js",
     "build": "vite build --config web/vite.config.js",
