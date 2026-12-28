@@ -4,7 +4,7 @@
 
 ## 本机运行
 
-1. 在相邻的 soho-desk-app 目录运行 npm run site。已有 14008 服务时跳过本步。
+1. 启动 Docker Desktop。npm run dev 会复用本地 14008 服务，未启动时自动运行相邻项目的 site-platform/desk.sh。退出开发时只关闭本次启动的服务。生产预览仍需提前在 soho-desk-app 运行 npm run site。
 2. 官网使用 Node 22.19+ 或 Node 24。首次安装 npm ci，开发运行 npm run dev。生产预览运行 npm run build 和 npm start。
 3. 本地地址 http://127.0.0.1:13008/ ，中文路径 /zh-cn/ 。npm run typecheck 用于类型检查。
 

@@ -37,8 +37,7 @@ async function submit() {
       const fd = new FormData();
       fd.append("file", file.value);
       attachment = (
-        await $fetch(api + "/public/files", { method: "POST", body: fd })
-      ).id;
+        await $fetch(api + "/public/files", { method: "POST", body: fd }) as {id:string}).id;
     }
     receipt.value = (
       await $fetch(api + "/public/inquiries", {
@@ -51,8 +50,7 @@ async function submit() {
           key,
           attachment,
         },
-      })
-    ).reference;
+      }) as {reference:string}).reference;
     const w = window as any;
     (w.dataLayer ||= []).push({ event: "rfq_saved", reference: receipt.value });
   } catch {
@@ -61,20 +59,24 @@ async function submit() {
     busy.value = false;
   }
 }
+const zh=props.lang.startsWith('zh')
 const fields = ["name", "email", "company", "country"] as const;
 </script>
 <template>
+  <section class="rfq-layout">
   <article class="quote">
     <p v-if="receipt" role="status">{{ copy[12] }} · {{ receipt }}</p>
     <form v-else class="grid gap-4" @submit.prevent="submit">
-      <label v-for="(k, i) in fields" :key="k"
-        >{{ copy[i + 4] }}
+      <h2>{{zh?'联系信息':'Contact details'}}</h2>
+      <label class="contact-input" v-for="(k, i) in fields" :key="k"
+        >{{ copy[i + 4] }}{{ k==='company'?(zh?'（选填）':' (optional)'):'' }}
         <input
           v-model="form[k]"
           :type="k === 'email' ? 'email' : 'text'"
           maxlength="200"
           :required="k !== 'company'"
       /></label>
+      <h2>{{zh?'型号与数量':'Models & quantities'}}</h2>
       <div
         v-for="(line, i) in form.lines"
         :key="i"
@@ -115,4 +117,17 @@ const fields = ["name", "email", "company", "country"] as const;
       <button class="cta" :disabled="busy">{{ busy ? "…" : copy[11] }}</button>
     </form>
   </article>
+  <div class="rfq-notes">
+   <img src="/images/3.jpg" alt="">
+   <div>
+    <h2>{{zh?'询价前请准备':'What to include'}}</h2>
+    <ul>
+     <li>{{zh?'完整型号及后缀，或铭牌照片。':'The full model code and suffix, or a nameplate photo.'}}</li>
+     <li>{{zh?'每个型号的数量和交货国家。':'Quantity per model and destination country.'}}</li>
+     <li>{{zh?'如需替换，附上接口、安装尺寸或图纸。':'For replacements, include port and mounting details or a drawing.'}}</li>
+    </ul>
+    <a :href="(lang==='en'?'':'/'+lang)+'/products/'">{{zh?'查询产品型号':'Find a model'}} →</a>
+   </div>
+  </div>
+  </section>
 </template>

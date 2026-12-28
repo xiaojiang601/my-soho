@@ -32,8 +32,10 @@ const cfg = computed(() => store.state?.settings?.channels || {});
 const cap = computed(() => store.capabilities?.[active.value?.channel] || { text: true });
 const canReact = computed(() => !!cap.value.reaction);
 
+const personal=ref({});
 const channelConfigured = computed(() => {
   const ch = active.value?.channel;
+  if(ch==='waweb')return !!active.value.waEnabled && personal.value.state==='online' && personal.value.owner===active.value.waOwner;
   if (ch === 'whatsapp') return !!cfg.value.whatsapp?.configured;
   if (ch === 'messenger') return !!cfg.value.messenger?.configured;
   return true;
@@ -137,7 +139,7 @@ onMounted(async () => {
   <div class="inbox">
     <ConversationList
       :conversations="store.inbox" :active-id="store.activeConvId"
-      @select="select" @simulated="onSimulated"
+      @wa-status="s=>personal=s" @select="select" @simulated="onSimulated"
     />
 
     <div class="thread">
@@ -151,7 +153,7 @@ onMounted(async () => {
             </div>
           </div>
           <el-tag :type="tagType(channelConfigured ? 'b-green' : 'b-gray')">
-            {{ channelConfigured ? '渠道已配置' : '渠道未配置' }}
+            {{active.channel==='waweb'?(channelConfigured?'已连接':'离线或已暂停'):(channelConfigured?'渠道已配置':'渠道未配置')}}
           </el-tag>
           <el-button
             v-if="active.channel === 'whatsapp'" type="primary" size="small"
@@ -171,7 +173,8 @@ onMounted(async () => {
           @translate="doTranslate" @fix="fixMissing" @react="onReact" @download="doDownload"
         />
 
-        <ComposerBar
+        <el-alert v-if="active.channel==='waweb'&&!channelConfigured" type="info" :closable="false" title="请在会话列表顶部连接对应的 WhatsApp 账号，并开启该单聊同步后回复。"/>
+        <ComposerBar v-else
           :conv-id="active.id" :peer-lang-label="peerLangLabel"
           :channel-configured="channelConfigured" :submit="submitMessage"
           :cap="cap" :submit-media="sendMedia" :submit-location="sendLocation"

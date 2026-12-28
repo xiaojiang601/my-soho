@@ -1,6 +1,7 @@
 <script setup>
 /** 会话列表：搜索 + 渠道筛选 + 模拟入站入口 */
 import { computed, ref } from 'vue';
+import PersonalWA from './PersonalWA.vue';
 import SimulatePanel from './SimulatePanel.vue';
 import { CHANNEL_META } from '../../utils/constants.js';
 import { fmtTime } from '../../utils/date.js';
@@ -9,7 +10,7 @@ const props = defineProps({
   conversations: { type: Array, default: () => [] },
   activeId: { type: String, default: '' },
 });
-const emit = defineEmits(['select', 'simulated']);
+const emit = defineEmits(['select', 'simulated','wa-status']);
 
 const kw = ref('');
 const chFilter = ref('全部');
@@ -29,14 +30,15 @@ const shown = computed(() => props.conversations.filter((c) => {
 <template>
   <div class="conv-list">
     <div class="hd">
-      <h3 style="font-size:13.5px">会话</h3>
+      <PersonalWA @selected="id=>{chFilter='全部';kw='';emit('select',id)}" @status="s=>emit('wa-status',s)"/>
       <el-button size="small" @click="showSim = !showSim">模拟入站</el-button>
     </div>
     <div class="conv-filter">
       <el-input v-model="kw" placeholder="搜索客户 / 号码" clearable class="cf-input" />
       <el-select v-model="chFilter" class="cf-select">
         <el-option label="全部" value="全部" />
-        <el-option label="WhatsApp" value="whatsapp" />
+        <el-option label="WhatsApp Cloud" value="whatsapp" />
+        <el-option label="WhatsApp 扫码" value="waweb" />
         <el-option label="Messenger" value="messenger" />
       </el-select>
     </div>
