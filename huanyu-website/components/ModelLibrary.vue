@@ -39,7 +39,7 @@ const keys=computed(()=>Array.from(new Set<string>(selected.value.flatMap(p=>p.f
 function spec(p:any,key:string){const s=p.facts.specs.find((v:any)=>v.name===key);return s?s.value+' '+s.unit:'—'}
 </script>
 <template><section ref="catalog" :class="{catalog:scopedList}">
-<div v-if="search===undefined" class="filters"><input type="search" :aria-label="t[3]" v-model="query" @keydown.enter="recordSearch" @change="recordSearch" :placeholder="t[3]">
+<div v-if="search===undefined" class="filters"><input type="search" :aria-label="t[3]" v-model="query" @keydown.enter="recordSearch" @change="recordSearch"  :placeholder="scopedList?(zh?'在当前列表中筛选':'Filter these results'):t[3]">
 <p v-if="scopedList&&results.length" aria-live="polite">{{(current-1)*catalogPageSize+1}}–{{(current-1)*catalogPageSize+visible.length}} / {{results.length}} {{zh?'款型号':'models'}}</p><select v-if="compare&&!scopedList" v-model="category" :aria-label="t[14]"><option value="">{{t[14]}}</option><option v-for="code in codes" :value="code">{{categories.find(p=>p.code===code)?.title||code}}</option></select></div>
 <div v-if="chosen.length" class="compare">
 <table><thead><tr><th>{{zh?'型号对比':'Compare'}}</th><th v-for="p in selected">{{p.code}}</th></tr></thead>
@@ -51,7 +51,7 @@ function spec(p:any,key:string){const s=p.facts.specs.find((v:any)=>v.name===key
  <a v-if="p.facts.assets?.[0]" class="thumb" :href="p.path" tabindex="-1" aria-hidden="true"><img loading="lazy" :src="'/gateway/public/files/'+p.facts.assets[0]" :alt="p.alt||p.title" @error="($event.target as HTMLElement).hidden=true"></a>
  <a v-else-if="scopedList" class="thumb placeholder" :href="p.path">{{p.code}}</a>
  <div class="entry-body"><small v-if="scopedList" :title="p.code"><a v-if="brandSlug(p.facts.brand)" :href="prefix+'/brands/'+brandSlug(p.facts.brand)+'/'">{{p.facts.brand}} · </a>{{p.code}}</small><a :href="p.path"><h3 :title="p.title">{{p.title}}</h3></a><p v-if="!scopedList">{{p.summary}}</p><small v-if="compare&&!scopedList">{{p.facts.specs.slice(0,4).map((s:any)=>s.name+' '+s.value+' '+s.unit).join(' · ')}}</small></div>
- <div v-if="compare" class="actions"><label><input type="checkbox" v-model="chosen" :value="p.code" :disabled="chosen.length>=4&&!chosen.includes(p.code)"> {{zh?'对比':'Compare'}}</label><a :href="prefix+'/request-a-quote/?model='+encodeURIComponent(p.code)">{{t[2]}} →</a></div>
+ <div v-if="compare" class="actions"><label><input type="checkbox" v-model="chosen" :value="p.code" :disabled="chosen.length>=4&&!chosen.includes(p.code)"> {{zh?'对比':'Compare'}}</label><a :href="prefix+'/request-a-quote/?model='+encodeURIComponent(p.code)">{{t[2]}}</a></div>
 </article></div>
 <nav class="pages" :aria-label="zh?'产品分页':'Product pages'" v-if="scopedList&&totalPages>1">
  <template v-for="(n,i) in [current-1,...Array.from({length:totalPages},(_,j)=>j+1),current+1]" :key="i">

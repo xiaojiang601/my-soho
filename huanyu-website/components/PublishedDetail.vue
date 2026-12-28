@@ -98,7 +98,7 @@ function track(e:MouseEvent){
 function leave(){zoomed.value=false}
 </script>
 <template>
-<article class="detail">
+<article class="detail" :class="{'reading-page':isContent}">
  <div>
  <p v-if="!isContent" class="kicker">{{page.facts.brand}} {{page.facts.series}} · {{page.code}}</p>
  <p class="intro">{{page.summary}}</p>
@@ -142,9 +142,10 @@ function leave(){zoomed.value=false}
    </button>
   </div>
  </div>
- <h3>{{zh?'确认选型':'Check compatibility'}}</h3>
+ <h3>{{isContent?(zh?'需要配套建议？':'Need help selecting a part?'):(zh?'确认选型':'Check compatibility')}}</h3>
  <p>{{zh?'附上铭牌、需求数量和设备型号，方便核对。':'Include your nameplate, quantity and machine model for review.'}}</p>
  <a class="cta" :href="prefix+'/request-a-quote/'+(page.kind==='products'?'?model='+encodeURIComponent(page.code):'')">{{t[2]}} ↗</a>
+ <a class="more-link" :href="prefix+'/products/'">{{zh?'浏览产品目录':'Browse the catalog'}} →</a>
  </aside>
 </article>
 </template>

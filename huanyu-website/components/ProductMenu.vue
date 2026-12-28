@@ -4,7 +4,7 @@ const active=ref(false),host=ref<HTMLElement>(),trigger=ref<HTMLButtonElement>()
 let timer:ReturnType<typeof setTimeout>
 function enter(e:PointerEvent){
  clearTimeout(timer)
- if(e.pointerType==='mouse'&&window.matchMedia('(min-width:921px)').matches)active.value=true
+ if(e.pointerType==='mouse'&&window.matchMedia('(min-width:1021px)').matches)active.value=true
 }
 function leave(e:PointerEvent){
  if(e.pointerType==='mouse')timer=setTimeout(()=>active.value=false,160)
@@ -24,6 +24,7 @@ onBeforeUnmount(()=>{clearTimeout(timer);document.removeEventListener('pointerdo
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 6 5 5 5-5"/></svg>
   </button>
  </div>
+ <Transition name="drop">
  <div v-if="roots.length" v-show="active" class="mega" id="category-panel">
   <div class="columns">
    <div v-for="root in roots" :key="root.code">
@@ -33,12 +34,13 @@ onBeforeUnmount(()=>{clearTimeout(timer);document.removeEventListener('pointerdo
   </div>
   <a class="all" :href="prefix+'/products/'">{{zh?'查看全部产品':'View all products'}}　→</a>
  </div>
+ </Transition>
 </div>
 </template>
 <style scoped>
 .product-trigger{display:flex;align-items:center;position:relative}
 .product-trigger button{padding:4px 5px;display:grid;place-items:center}
-.product-trigger.active,.product-trigger.active a,.mega a:hover{color:#bf6900}
+.product-trigger.active,.product-trigger.active a,.mega a:hover{color:var(--blue)}
 .active svg{transform:rotate(180deg)}
 .mega{position:absolute;inset:calc(50% + 28px) 0 auto;z-index:20;background:#fff;border:1px solid #dce1e7;box-shadow:0 12px 30px #05162c24;padding:26px 32px 18px}
 .mega:before{content:'';position:absolute;inset:-18px 0 100%}
@@ -48,7 +50,7 @@ onBeforeUnmount(()=>{clearTimeout(timer);document.removeEventListener('pointerdo
 .parent{font-weight:700;text-transform:uppercase;line-height:1.4;font-size:14px;padding:5px 0 14px}
 .leaf{font-size:15px;font-weight:400;color:#576779;border-top:1px solid #e6e9ed;padding:13px 0}
 .all{margin-top:14px;border-top:1px solid #e6e9ed;padding-top:14px;color:var(--blue);font-size:14px}
-@media(max-width:920px){
+@media(max-width:1020px){
 .product-trigger{justify-content:space-between}
 .product-trigger button{width:44px;height:38px;background:#f2f5f8}
 .product-trigger.active:after,.mega:before{display:none}

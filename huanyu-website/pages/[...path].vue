@@ -20,19 +20,15 @@ const range=sections.find(s=>local==='/range/'+s[0]+'/')
 const guide=guides.find(g=>local==='/'+g[0]+'/')
 const brands=brandPages(all)
 const brand=brands.find(b=>b.path===path)
+const isReading=page&&['articles','pages','solutions'].includes(page.kind)
 const primary=lang==='en'||lang==='zh-cn'
 if(!brand&&!page&&!quote&&!(primary?mainPaths.includes(local):home||products||resources)){
  const r:any=await $fetch(api+'/public/resolve',{query:{path}}).catch(e=>{throw createError({statusCode:e.statusCode===404?404:503})})
  if(!r?.path||r.path===path||!/^\/[^/]/.test(r.path))throw createError({statusCode:404})
  await navigateTo(r.path,{redirectCode:301})
 }
-const links=brand?brands.filter(b=>b.slug===brand.slug):page?all.filter(p=>p.entryId===page.entryId):locales.filter(l=>['en','zh-cn'].includes(l)||home||products||resources||quote).map(l=>({lang:l,path:pre(l)+local,index:['en','zh-cn'].includes(l)}))
+const links=brand?brands.filter(b=>b.slug===brand.slug):page?all.filter(p=>p.entryId===page.entryId):locales.filter(l=>['en','zh-cn'].includes(l)||products||resources||quote).map(l=>({lang:l,path:pre(l)+local,index:['en','zh-cn'].includes(l)}))
 const {categories,models,children,ancestors}=catalogTree(rows)
-const familyImages:Record<string,string>={}
-for(const s of sections){
- const hit=models.find((p:any)=>p.facts.assets?.[0]&&family(p)===s[0])
- if(hit)familyImages[s[0]]='/gateway/public/files/'+hit.facts.assets[0]
-}
 const category=page?.kind==='categories'
 const roots=children()
 const nodes=category?children(page):range?roots.filter(c=>family(c)===range[0]):roots
@@ -72,10 +68,10 @@ usePageMeta({title:(page?.seoTitle||title)+(paged?(zh?" · 第"+number+"页":" �
  items:products||category||brand?[...(paged||brand?[]:nodes),...direct.slice((number-1)*catalogPageSize,number*catalogPageSize)].filter(p=>p.index):list&&!page?items.filter(p=>p.index):[]})
 </script>
 <template>
-<SiteHeader :roots="roots" :prefix="prefix" :t="t" :links="links" :lang="lang" :zh="zh" :model="page?.kind==='products'?page.code:''"/>
+<SiteHeader :models="models" :scope="category?ancestors(page)[0]?.path||page.path:prefix+'/products/'" :roots="roots" :prefix="prefix" :t="t" :links="links" :lang="lang" :zh="zh" :model="page?.kind==='products'?page.code:''"/>
 <main>
-<PageBanner v-if="!home" :title="title||''" :image="range?.[1]||(apps||guide?'6':resources?'3':quote?'4':'1')"/>
-<BrandHome :roots="roots" v-if="home&&primary" :title="title" :t="t" :prefix="prefix" :zh="zh" :images="familyImages"/>
+<PageBanner v-if="!home" :title="title||''" :image="apps||range?'6':resources||isReading?'3':quote?'4':'1'"/>
+<BrandHome :resources="rows.filter(r=>['articles','pages'].includes(r.kind))" :roots="roots" v-if="home&&primary" :title="title" :t="t" :prefix="prefix" :zh="zh"/>
 <div v-else class="shell inner">
  <div v-if="!home" class="crumb"><a v-for="[label,href] in crumb.slice(0,-1)" :href="href">{{label}}</a><span :title="title">{{title}}</span></div>
  <Quote v-if="quote" :lang="lang" :copy="t"/>
@@ -95,22 +91,20 @@ usePageMeta({title:(page?.seoTitle||title)+(paged?(zh?" · 第"+number+"页":" �
    </div>
  </section>
  <PublishedDetail v-else-if="page" :page="page" :rows="rows" :zh="zh" :prefix="prefix" :t="t"/>
- <template v-else>
-  <div :class="{split:range||guide}">
-    <article><h1 v-if="home">{{title}}</h1><p class="intro">{{summary}}</p>
-    <p class="prose-copy" v-if="guide||range">{{guide?.[zh?6:5]||range?.[zh?7:6]}}</p>
-    <a class="cta" v-if="guide||range" :href="prefix+'/request-a-quote/'">{{t[2]}} ↗</a></article>
-    <img v-if="guide||range" class="feature" :src="'/images/'+(range?.[1]||'6')+'.jpg'" :alt="range?title:''">
-  </div>
-  <div v-if="(resources||apps)&&primary"><a class="rule" v-for="g in guides.filter(g=>g[0].startsWith(apps?'applications/':'resources/'))" :href="prefix+'/'+g[0]+'/'">{{g[zh?2:1]}} ↗</a></div>
- </template>
+ <ContentHub v-else-if="apps||resources" :apps="apps" :items="items" :zh="zh" :prefix="prefix" :primary="primary"/>
+ <GuideFeature v-else-if="guide||range" :slug="guide?.[0]||''" :prefix="prefix" :zh="zh" :summary="summary||''" :body="guide?.[zh?6:5]||range?.[zh?7:6]||''" :image="range?.[1]||(local==='/about-us/'?'6':local==='/oem-solutions/'?'5':'2')"/>
+ <h1 v-else-if="home">{{title}}</h1>
  <CategoryDirectory v-if="range&&nodes.length" :nodes="nodes" :zh="zh"/>
- <ModelLibrary v-else-if="!products&&!category&&list&&(!apps&&!resources||items.length)" :items="items" :t="t" :prefix="prefix" :zh="zh" :categories="categories" :compare="!resources&&!apps" :category="page?.code||String(route.query.category||'')"/>
+ <ModelLibrary v-else-if="!products&&!category&&list&&!apps&&!resources" :items="items" :t="t" :prefix="prefix" :zh="zh" :categories="categories" :compare="!resources&&!apps" :category="page?.code||String(route.query.category||'')"/>
 </div>
 <section v-if="faq.length" class="shell blockspace">
  <div class="kicker">{{zh?'采购指南':'Technical support'}}</div><h2>{{zh?'常见问题':'Frequently asked questions'}}</h2>
- <details v-for="[q,a] in faq"><summary>{{q}}</summary><p>{{a}}</p></details>
+ <FaqItem v-for="[q,a] in faq" :key="q" :question="q" :answer="a"/>
 </section>
+<section class="contact-band" v-if="home"><div class="shell">
+ <h2>{{zh?'需要核对型号或图纸？':'Need help identifying a part?'}}</h2>
+ <a class="cta" :href="prefix+'/request-a-quote/'">{{t[2]}} →</a>
+</div></section>
 </main>
 <SiteFooter :prefix="prefix" :zh="zh" :t="t"/>
 </template>

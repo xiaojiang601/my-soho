@@ -1,5 +1,16 @@
 <script setup lang="ts">
 const cfg = useRuntimeConfig().public;
+function hex(raw: unknown, fallback: string) {
+  const value = typeof raw === 'number' ? String(raw).padStart(6, '0') : String(raw)
+  return /^#?[a-f0-9]{6}$/i.test(value) ? '#' + value.replace('#', '') : fallback
+}
+const primary = hex(cfg.themePrimary, '#114e86')
+const dark = hex(cfg.themeDark, '#08264c')
+const accent = hex(cfg.themeAccent, '#d9a328')
+useHead({
+  htmlAttrs: {style: '--blue:'+primary+';--navy:'+dark+';--gold:'+accent},
+  meta: [{name:'theme-color',content:primary}]
+})
 const phone = cfg.whatsapp.replace(/\D/g, "");
 if (cfg.verification)
   useHead({
