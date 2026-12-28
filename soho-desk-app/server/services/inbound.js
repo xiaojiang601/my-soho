@@ -71,6 +71,7 @@ function textOf({ kind, text, caption, location, contacts, name }) {
  */
 export async function ingestInbound({
   channel, externalId, name, text, ts, channelMsgId,
+  personalConv = null, history = false, outgoing = false,
   kind = 'text', caption = '', media = null, location = null, contacts = null, raw = null,
 }) {
   // WhatsApp 的 from 是纯数字（带国家码、无 +），统一去掉非数字，避免同一客户分裂成两个会话；
@@ -89,7 +90,8 @@ export async function ingestInbound({
     return { message: dup, conversation: conv ? convView(conv) : null, duplicate: true };
   }
 
-  let conv = db().conversations.find((c) => c.channel === channel && c.externalId === externalId);
+  if(channel==='waweb' && !personalConv) throw Error('缺少扫码会话');
+  let conv = personalConv || db().conversations.find((c) => c.channel === channel && c.externalId === externalId);
   if (!conv) {
     const digits = String(externalId).replace(/\D/g, '');
     const customer = db().customers.find((c) => {
@@ -153,12 +155,12 @@ export async function ingestInbound({
   const body = textOf({ kind, text, caption, location, contacts, name: media?.name });
 
   const msg = {
-    id: msgId, convId: conv.id, dir: 'in',
+    id: msgId, convId: conv.id, dir: outgoing?'out':'in',
     kind,
     text: body,
     caption: caption || '',
     lang: detectByScript(body) || 'unknown',
-    ts: at, status: 'received', channelMsgId: channelMsgId || '',
+    ts: at, status: outgoing?'sent':'received', channelMsgId: channelMsgId || '',
     mediaId: mediaRec ? mediaRec.id : '',
     mediaMetaId: media?.metaId || '',
     mediaName: mediaRec ? mediaRec.name : (media?.name || ''),
@@ -175,7 +177,7 @@ export async function ingestInbound({
   const translatable = ['text', 'image', 'video', 'document', 'audio', 'button', 'interactive']
     .includes(kind) && body;
   const s = db().settings.translate;
-  if (translatable && s.auto !== false && providerState(db().settings).configured) {
+  if (!personalConv && translatable && s.auto !== false && providerState(db().settings).configured) {
     const target = s.target || 'zh';
     const r = await translateAuto({ text: body, target, settings: db().settings, feature: 'translate:inbound' });
     if (r.ok) {
@@ -196,8 +198,8 @@ export async function ingestInbound({
   }
 
   db().messages.push(msg);
-  conv.unread = (conv.unread || 0) + 1;
-  conv.lastAt = msg.ts;
+  if (!history && !outgoing) conv.unread = (conv.unread || 0) + 1;
+  if (!personalConv || msg.ts>conv.lastAt) conv.lastAt = msg.ts;
   if (mediaRec) {
     mediaRec.msgId = msg.id;
     mediaRec.convId = conv.id;
@@ -206,7 +208,7 @@ export async function ingestInbound({
 
   // ④ 语音入库且开了自动转写：异步转文字，别阻塞 webhook 回包（Meta 要求几秒内 200）
   // 手动转写接口不受此开关影响；这里必须同时检查 auto 和密钥，不能只查 transcribeReady。
-  if (kind === 'audio' && mediaRec) {
+  if (!personalConv && kind === 'audio' && mediaRec) {
     import('./transcribe.js').then(({ transcribeMessage, transcribeCfg }) => {
       const cfg = transcribeCfg(db().settings);
       if (!cfg.auto || !cfg.apiKey) return;

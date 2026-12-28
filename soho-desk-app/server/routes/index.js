@@ -16,6 +16,7 @@ import { registerShipDocRoutes } from './shipdoc.js';
 import { registerAttachmentRoutes } from './attachments.js';
 import { registerCostRoutes } from './cost.js';
 import { registerQuoteRoutes } from './quotes.js';
+import { registerPersonalWA } from './personalWA.js';
 import { registerInboxRoutes } from './inbox.js';
 import { registerSettingsRoutes } from './settings.js';
 import { registerAiRoutes } from './ai.js';
@@ -46,6 +47,7 @@ export function registerApiRoutes(app, { requireApiAuth }) {
   registerCostRoutes(app);
   registerQuoteRoutes(app);
   registerInboxRoutes(app);
+  registerPersonalWA(app);
   registerSettingsRoutes(app);
   registerAiRoutes(app);
   registerAdminRoutes(app);

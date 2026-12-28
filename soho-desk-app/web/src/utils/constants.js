@@ -30,6 +30,7 @@ export const TZ_LIST = [
 
 /** 渠道显示信息（与服务端 channels/*.js 的 channel 值对应） */
 export const CHANNEL_META = {
+  waweb: { label: 'WhatsApp 扫码', cls: 'ch-wa', short: '扫码' },
   whatsapp: { label: 'WhatsApp', cls: 'ch-wa', short: 'WA' },
   messenger: { label: 'Messenger', cls: 'ch-fb', short: 'FB' },
   manual: { label: '手工', cls: 'ch-manual', short: '手工' },

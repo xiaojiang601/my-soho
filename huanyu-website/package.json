@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "nuxt dev --host 127.0.0.1 --port 13008",
+    "dev": "node dev.mjs",
     "build": "nuxt build",
     "start": "node start.mjs",
     "typecheck": "nuxt typecheck"

@@ -3,6 +3,7 @@
  * 手动翻译 / 补译、关联客户、模拟入站、多媒体消息（图片/视频/语音/文件/位置/名片）。
  */
 
+import {personalWA} from '../channels/whatsappWeb.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { db, uid, nowISO, save, touch } from '../db/index.js';
@@ -88,7 +89,8 @@ export function registerInboxRoutes(app) {
     const chCfg = db().settings.channels;
     let result = { ok: false, error: '未知渠道' };
     // 发出去的是译文；原文只留在系统里
-    if (c.channel === 'whatsapp') result = await waSend({ to: c.externalId, text: sendText, cfg: chCfg.whatsapp });
+    if (c.channel === 'waweb') result = await personalWA.send(c,sendText);
+    else if (c.channel === 'whatsapp') result = await waSend({ to: c.externalId, text: sendText, cfg: chCfg.whatsapp });
     else if (c.channel === 'messenger') result = await fbSend({ to: c.externalId, text: sendText, cfg: chCfg.messenger });
     else result = { ok: true, id: '', manual: true };
 
@@ -167,7 +169,8 @@ export function registerInboxRoutes(app) {
     // ③ 发送
     const chCfg = db().settings.channels;
     let result = { ok: false, error: '未知渠道' };
-    if (c.channel === 'whatsapp') {
+    if (c.channel === 'waweb') result = await personalWA.send(c,sendCap,m,kind,b.voice);
+    else if (c.channel === 'whatsapp') {
       const link = `${publicBase(req)}${publicPath(m)}`;
       result = await waSendMedia({
         to: c.externalId, kind, link, caption: sendCap,
@@ -212,6 +215,7 @@ export function registerInboxRoutes(app) {
     const c = findConv(req.params.id);
     if (!c) return fail(res, 404, '会话不存在');
     const b = req.body || {};
+    if(c.channel==='waweb')return fail(res,400,'扫码渠道暂不支持发送位置');
     const lat = Number(b.lat), lng = Number(b.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return fail(res, 400, '经纬度不合法');
     const loc = { lat, lng, name: String(b.name || '').trim(), address: String(b.address || '').trim() };
@@ -240,6 +244,7 @@ export function registerInboxRoutes(app) {
   app.post('/api/inbox/:id/send-contact', wrap(async (req, res) => {
     const c = findConv(req.params.id);
     if (!c) return fail(res, 404, '会话不存在');
+    if(c.channel==='waweb')return fail(res,400,'扫码渠道暂不支持发送名片');
     const list = (Array.isArray(req.body?.contacts) ? req.body.contacts : [])
       .map((x) => ({ name: String(x?.name || '').trim(), phone: String(x?.phone || '').trim(), org: String(x?.org || '').trim() }))
       .filter((x) => x.name || x.phone);
@@ -332,7 +337,7 @@ export function registerInboxRoutes(app) {
   /** 公开访问媒体（Meta 抓取用）：靠 token 鉴权，不需要登录 */
   app.get('/media-public/:id/:token', wrap((req, res) => {
     const m = findMedia(req.params.id);
-    if (!m || publicToken(m.id) !== String(req.params.token)) return fail(res, 404, 'Not found');
+    if (!m || findConv(m.convId)?.channel==='waweb' || publicToken(m.id) !== String(req.params.token)) return fail(res, 404, 'Not found');
     const abs = mediaAbsPath(m);
     if (!abs || !fs.existsSync(abs)) return fail(res, 404, 'Not found');
     res.setHeader('Content-Type', m.mime || 'application/octet-stream');

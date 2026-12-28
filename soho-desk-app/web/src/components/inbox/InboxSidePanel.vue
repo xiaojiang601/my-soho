@@ -71,13 +71,13 @@ const converting = ref(false);
 async function convertToCustomer() {
   const conv = props.conversation;
   if (!conv || converting.value) return;
-  const digits = String(conv.externalId || '').replace(/\D/g, '');
+  const digits = conv.waPeer?.endsWith('@lid')?'':String(conv.externalId || '').replace(/\D/g, '');
   const matched = store.state.customers.find((c) => {
     const cd = String(c.phone || '').replace(/\D/g, '');
     const phoneHit = cd && digits && (cd.endsWith(digits.slice(-8)) || digits.endsWith(cd.slice(-8)));
     return phoneHit || (conv.name && c.name && c.name.toLowerCase() === String(conv.name).toLowerCase());
   });
-  const channelName = conv.channel === 'whatsapp' ? 'WhatsApp'
+  const channelName = conv.channel==='waweb'?'WhatsApp 扫码':conv.channel === 'whatsapp' ? 'WhatsApp'
     : conv.channel === 'messenger' ? 'Messenger' : '会话';
   const name = String(conv.name || conv.externalId || '').trim() || '未命名联系人';
   const ok = await confirmAsk(
@@ -100,7 +100,7 @@ async function convertToCustomer() {
     } else {
       const created = await createCustomer({
         name,
-        phone: conv.channel === 'whatsapp' ? String(conv.externalId || '') : '',
+        phone: conv.channel === 'waweb'?digits:conv.channel === 'whatsapp' ? String(conv.externalId || '') : '',
         stage: '意向',
         next: addDays(todayStr(), 7),
         owner: store.state.owner,
@@ -174,9 +174,9 @@ function openInCrm() {
     <div class="hr"></div>
     <div class="sec-t">渠道状态</div>
     <div class="tiny" style="line-height:1.9">
-      WhatsApp：<b :style="{ color: cfg.whatsapp?.configured ? 'var(--ok)' : 'var(--mut)' }">{{ cfg.whatsapp?.configured ? '已配置' : '未配置' }}</b><br>
+      WhatsApp Cloud：<b :style="{ color: cfg.whatsapp?.configured ? 'var(--ok)' : 'var(--mut)' }">{{ cfg.whatsapp?.configured ? '已配置' : '未配置' }}</b><br>
       Messenger：<b :style="{ color: cfg.messenger?.configured ? 'var(--ok)' : 'var(--mut)' }">{{ cfg.messenger?.configured ? '已配置' : '未配置' }}</b><br>
-      收消息需公网 Webhook 地址。
+      Cloud 和 Messenger 需要公网 Webhook。扫码账号在会话列表管理。
     </div>
   </aside>
 </template>

@@ -111,6 +111,7 @@ export function capabilitiesOf(channel) {
     caption: false,
     windowHours: 0,
   };
+  if (channel === 'waweb') return {...base,image:true,video:true,audio:true,document:true,caption:true,audioAsVoice:true};
   if (channel === 'whatsapp') {
     return {
       ...base,
